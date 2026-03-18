@@ -1,0 +1,104 @@
+{
+  "projectType": "saas",
+  "projectName": "GAM - Gestor Académico para Mobiliario",
+  "projectDescription": "A full-stack academic furniture and resource management system for universities, featuring inventory tracking, classroom reservations, equipment loans, maintenance reports, and a role-based admin dashboard.",
+  "theme": "linden",
+  "primaryColor": "#1A56DB",
+  "lightColor": "#E8F0FE",
+  "darkColor": "#0D2B6B",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "architecture"]
+          },
+          {
+            "group": "Database",
+            "pages": ["database/schema", "database/setup", "database/stored-procedures"]
+          },
+          {
+            "group": "Modules",
+            "pages": [
+              "modules/dashboard",
+              "modules/inventory",
+              "modules/loans",
+              "modules/reservations",
+              "modules/reports",
+              "modules/classrooms",
+              "modules/users"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": ["deployment/requirements", "deployment/configuration"]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": ["api/overview"]
+          },
+          {
+            "group": "Endpoints",
+            "pages": [
+              "api/auth",
+              "api/dashboard",
+              "api/inventory",
+              "api/loans",
+              "api/reservations",
+              "api/reports",
+              "api/classrooms",
+              "api/users"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Role-based authentication (Administrador, Coordinador, Docente, Alumno)",
+    "Inventory management for furniture and equipment across buildings and classrooms",
+    "Classroom reservation system with status tracking",
+    "Equipment loan management with due dates and status tracking",
+    "Maintenance and damage report system with priority levels",
+    "Admin dashboard with real-time statistics and activity log",
+    "Classroom (Salones) and building (Edificios) management",
+    "MySQL stored procedures for complex business logic",
+    "Audit trail via bitácora table"
+  ],
+  "publicApiSurface": [
+    "POST /api/usuario/login",
+    "GET /api/usuario/getAll",
+    "POST /api/usuario/insertar",
+    "POST /api/usuario/modificar",
+    "POST /api/usuario/eliminar",
+    "GET /api/inventario/getAll",
+    "GET /api/inventario/getByName",
+    "POST /api/inventario/save",
+    "POST /api/inventario/update",
+    "POST /api/inventario/delete",
+    "GET /api/inventario/getEdificios",
+    "GET /api/inventario/getSalones",
+    "GET /api/prestamos/getAll",
+    "POST /api/prestamos/insert",
+    "POST /api/prestamos/update",
+    "POST /api/prestamos/delete",
+    "GET /api/reservacion/getAll",
+    "GET /api/reservacion/getSalones",
+    "POST /api/reservacion/insertar",
+    "POST /api/reservacion/actualizar",
+    "POST /api/reservacion/eliminar",
+    "GET /api/salones/getAll",
+    "POST /api/salones/insertar",
+    "POST /api/salones/actualizar",
+    "POST /api/salones/eliminar",
+    "GET /api/salones/detalle/{id}",
+    "GET /api/dashboard/resumen"
+  ]
+}
