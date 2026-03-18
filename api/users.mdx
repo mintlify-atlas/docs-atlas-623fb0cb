@@ -1,0 +1,320 @@
+---
+title: "Users API"
+description: "Manage user accounts: authenticate, list all users, create new accounts, update existing records, and deactivate users."
+---
+
+## Usuarios object
+
+The `Usuarios` model spans two database tables: `tbl_usuarios` (account data) and `tbl_personas` (personal data).
+
+<ResponseField name="id_usuario" type="integer">
+  Primary key of the user account.
+</ResponseField>
+
+<ResponseField name="matricula" type="string">
+  Unique matriculation number used as the login username.
+</ResponseField>
+
+<ResponseField name="id_rol" type="string">
+  Role assigned to the account (e.g. `Administrador`, `Docente`, `Alumno`).
+</ResponseField>
+
+<ResponseField name="id_turno" type="string">
+  Shift the user belongs to (e.g. `Matutino`, `Vespertino`, `Mixto`).
+</ResponseField>
+
+<ResponseField name="id_estatus" type="string">
+  Account status. Values: `Activo`, `Inactivo`, `Eliminado`.
+</ResponseField>
+
+<ResponseField name="contrasenia" type="string">
+  Hashed password. Required when creating a new user; omitted or ignored during updates.
+</ResponseField>
+
+<ResponseField name="id_persona" type="integer">
+  Foreign key referencing the person record in `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="nombre" type="string">
+  First name from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="apellido_paterno" type="string">
+  Paternal surname from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="apellido_materno" type="string">
+  Maternal surname from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="correo" type="string">
+  Email address from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="telefono" type="string">
+  Phone number from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="fecha_nacimiento" type="string">
+  Date of birth in `YYYY-MM-DD` format from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="direccion" type="string">
+  Residential address from `tbl_personas`.
+</ResponseField>
+
+---
+
+## POST /api/usuario/login
+
+Authenticates a user by matricula and password. See the [Authentication](/api/auth) page for full documentation and a frontend code example.
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/usuario/login \
+  -H "Content-Type: application/json" \
+  -d '{"matricula": "220001", "contrasenia": "secreto123"}'
+```
+
+---
+
+## GET /api/usuario/getAll
+
+Returns all user accounts with their associated personal data.
+
+### Request
+
+```
+GET /api/usuario/getAll
+```
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/usuario/getAll
+```
+
+### Response — 200 OK
+
+JSON array of `Usuarios` objects.
+
+```json
+[
+  {
+    "id_usuario": 1,
+    "matricula": "220001",
+    "id_rol": "Administrador",
+    "id_turno": "Matutino",
+    "id_estatus": "Activo",
+    "nombre": "María",
+    "apellido_paterno": "González",
+    "apellido_materno": "López",
+    "correo": "maria.gonzalez@utl.edu.mx",
+    "telefono": "7771234567",
+    "fecha_nacimiento": "2000-03-15",
+    "direccion": "Av. Universidad 1"
+  }
+]
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "Error al consultar los usuarios." }
+```
+
+---
+
+## POST /api/usuario/insertar
+
+Creates a new user account and its associated person record.
+
+### Request
+
+```
+POST /api/usuario/insertar
+Content-Type: application/json
+```
+
+<ParamField body="matricula" type="string" required>
+  Unique matriculation number for the new account.
+</ParamField>
+
+<ParamField body="contrasenia" type="string" required>
+  Plain-text password; the backend hashes it before storage.
+</ParamField>
+
+<ParamField body="id_rol" type="string" required>
+  Role to assign (e.g. `Administrador`, `Docente`, `Alumno`).
+</ParamField>
+
+<ParamField body="id_turno" type="string" required>
+  Shift for the user (e.g. `Matutino`, `Vespertino`).
+</ParamField>
+
+<ParamField body="id_estatus" type="string">
+  Initial account status. Defaults to `Activo`.
+</ParamField>
+
+<ParamField body="nombre" type="string" required>
+  First name.
+</ParamField>
+
+<ParamField body="apellido_paterno" type="string" required>
+  Paternal surname.
+</ParamField>
+
+<ParamField body="apellido_materno" type="string">
+  Maternal surname.
+</ParamField>
+
+<ParamField body="correo" type="string" required>
+  Email address.
+</ParamField>
+
+<ParamField body="telefono" type="string">
+  Phone number.
+</ParamField>
+
+<ParamField body="fecha_nacimiento" type="string">
+  Date of birth in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField body="direccion" type="string">
+  Residential address.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/usuario/insertar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "matricula": "230010",
+    "contrasenia": "clave2026",
+    "id_rol": "Docente",
+    "id_turno": "Matutino",
+    "id_estatus": "Activo",
+    "nombre": "Carlos",
+    "apellido_paterno": "Ramírez",
+    "apellido_materno": "Soto",
+    "correo": "carlos.ramirez@utl.edu.mx",
+    "telefono": "7779001122",
+    "fecha_nacimiento": "1990-06-01",
+    "direccion": "Calle Morelos 45, Lázaro Cárdenas"
+  }'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "mensaje": "Usuario registrado correctamente." }
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "Error al registrar el usuario." }
+```
+
+---
+
+## POST /api/usuario/modificar
+
+Updates an existing user account and/or its person data. Password updates are not performed through this endpoint.
+
+### Request
+
+```
+POST /api/usuario/modificar
+Content-Type: application/json
+```
+
+Send the full `Usuarios` object including `id_usuario`. The `contrasenia` field is ignored by the frontend during updates.
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/usuario/modificar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id_usuario": 5,
+    "matricula": "230010",
+    "id_rol": "Administrador",
+    "id_turno": "Vespertino",
+    "id_estatus": "Activo",
+    "nombre": "Carlos",
+    "apellido_paterno": "Ramírez",
+    "apellido_materno": "Soto",
+    "correo": "carlos.ramirez@utl.edu.mx",
+    "telefono": "7779001122",
+    "fecha_nacimiento": "1990-06-01",
+    "direccion": "Calle Morelos 45, Lázaro Cárdenas"
+  }'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "mensaje": "Usuario modificado correctamente." }
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "Error al modificar el usuario." }
+```
+
+---
+
+## POST /api/usuario/eliminar
+
+Soft-deletes (deactivates) a user account by setting its status to `Eliminado`.
+
+<Note>
+  This endpoint uses `application/x-www-form-urlencoded`, not JSON. Send `id_usuario` as a form field.
+</Note>
+
+### Request
+
+```
+POST /api/usuario/eliminar
+Content-Type: application/x-www-form-urlencoded
+```
+
+<ParamField body="id_usuario" type="integer" required>
+  Primary key of the user account to deactivate.
+</ParamField>
+
+### Frontend example (from `usuarios.js`)
+
+```javascript
+const params = new URLSearchParams();
+params.append('id_usuario', id);
+
+const response = await fetch(`${API_URL}/usuario/eliminar`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+  body: params
+});
+```
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/usuario/eliminar \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d 'id_usuario=5'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "mensaje": "Usuario eliminado correctamente." }
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "Error al eliminar el usuario." }
+```

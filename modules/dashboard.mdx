@@ -1,0 +1,91 @@
+---
+title: "Dashboard"
+description: "The admin dashboard provides a real-time overview of the system's key metrics and recent activity."
+---
+
+The dashboard is the home screen for administrators after login. It aggregates data from all modules into a single view with KPI cards, quick-access links, and a live activity feed.
+
+## KPI cards
+
+Four summary cards display at the top of the dashboard:
+
+| Card | Field | Description |
+|---|---|---|
+| **Inventario total** | `totalMobiliario` | Total furniture and equipment items registered |
+| **Reservaciones Activas** | `activas` | Number of reservations with status `Activo` |
+| **Reportes Generados** | `reporteSemanal` | Reports submitted in the current period |
+| **Usuarios** | `totalUsuarios` | Total registered users in the system |
+
+These values are fetched from `GET /api/dashboard/resumen` which returns a `DashBoard` object.
+
+## Quick access
+
+Below the KPI cards, four quick-access shortcut cards link directly to the most-used modules:
+
+<CardGroup cols={2}>
+  <Card title="Inventory" icon="boxes-stacked" href="/modules/inventory">
+    Navigate to the full inventory management module
+  </Card>
+  <Card title="Reservations" icon="calendar" href="/modules/reservations">
+    Navigate to the classroom reservations module
+  </Card>
+  <Card title="Reports" icon="file-lines" href="/modules/reports">
+    Navigate to the maintenance reports module
+  </Card>
+  <Card title="Classrooms" icon="door-open" href="/modules/classrooms">
+    Navigate to the classrooms and buildings module
+  </Card>
+</CardGroup>
+
+## Recent activity feed
+
+The **Actividad Reciente** section shows the latest entries from the `tbl_bitacora` audit table. Each entry includes:
+
+| Field | Description |
+|---|---|
+| `titulo` | Type of action performed (e.g., "Nuevo Préstamo") |
+| `descripcion` | Details of the action |
+| `fecha_actividad` | Date and time the action occurred |
+| `autor` | User who performed the action |
+
+Clicking any activity row opens a modal dialog with the full details of that entry.
+
+## Data model
+
+The dashboard response is built from the `DashBoard` Java model:
+
+```java DashBoard.java
+public class DashBoard {
+    private int totalMobiliario;    // Total inventory items
+    private int totalUsuarios;      // Total registered users
+    private int reporteSemanal;     // Reports generated this period
+    private int activas;            // Active reservations count
+    private List<Actividad> actividades; // Recent activity log entries
+}
+```
+
+Each `Actividad` entry in the list corresponds to a row in `tbl_bitacora`.
+
+## API endpoint
+
+The dashboard data is loaded via a single API call:
+
+```
+GET /IntegradoraII_Web/api/dashboard/resumen
+```
+
+See the [Dashboard API reference](/api/dashboard) for the full response schema.
+
+## Navigation sidebar
+
+The dashboard shares a persistent sidebar navigation with all admin pages:
+
+- Dashboard
+- Inventario
+- Préstamos
+- Reservaciones
+- Reportes
+- Salones
+- Usuarios
+
+The current user's name and role are displayed in the top-right header, loaded from `sessionStorage` after login.

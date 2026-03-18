@@ -1,0 +1,123 @@
+---
+title: "User management"
+description: "Manage user accounts, roles, and access control for the GAM system."
+---
+
+The users module manages all accounts in the system. Each user is linked to a `persona` record (person data) and assigned a role that determines their access level across all modules.
+
+## User roles
+
+Roles (`id_rol`) determine what a user can see and do in the system:
+
+| Role | Description |
+|---|---|
+| `Administrador` | Full access to all modules, can manage users |
+| `Coordinador` | Can manage reservations, reports, and inventory |
+| `Docente` | Can view inventory, create reservations and reports |
+| `Alumno` | Can view available classrooms and create reservations |
+
+## Shift types
+
+Users are assigned to a shift (`id_turno`):
+
+| Shift | Description |
+|---|---|
+| `Matutino` | Morning shift |
+| `Vespertino` | Afternoon shift |
+| `Despresurizado` | Flexible/unscheduled |
+
+## Account status
+
+| Status | Description |
+|---|---|
+| `Activo` | Account is active and can log in |
+| `Inactivo` | Account is suspended (login rejected) |
+| `Eliminado` | Logically deleted (hidden from listings) |
+
+<Note>
+Only users with status `Activo` can successfully log in. The login stored procedure validates both the credentials and the account status.
+</Note>
+
+## How it works
+
+<Steps>
+  <Step title="View all users">
+    Open **Usuarios** from the sidebar. The table lists all users with their name, matricula, role, shift, email, and status.
+  </Step>
+  <Step title="Add a user">
+    Click **Nuevo Usuario**. Fill in personal information (name, last name, email, phone, birth date, address) and account details (matricula, password, role, shift, status). Submit to call `POST /api/usuario/insertar`.
+  </Step>
+  <Step title="Edit a user">
+    Update user information via `POST /api/usuario/modificar`. Both personal and account fields can be updated.
+  </Step>
+  <Step title="Delete a user">
+    Soft-delete via `POST /api/usuario/eliminar`. The user's `id_estatus` is set to `Eliminado` rather than physically removing the record.
+  </Step>
+</Steps>
+
+## Data model
+
+```java Usuarios.java
+public class Usuarios {
+    // Account fields (tbl_usuarios)
+    private int    id_usuario;        // Primary key
+    private String matricula;         // Unique enrollment/staff number
+    private String id_rol;            // Role ENUM
+    private String id_turno;          // Shift ENUM
+    private String id_estatus;        // Status ENUM
+    private String contrasenia;       // Plain password (sent from client; stored as SHA-256 hash)
+
+    // Personal fields (tbl_personas)
+    private int    id_persona;        // Person record ID
+    private String nombre;            // First name
+    private String apellido_paterno;  // Paternal last name
+    private String apellido_materno;  // Maternal last name
+    private String correo;            // Email address (unique)
+    private String telefono;          // Phone number
+    private String fecha_nacimiento;  // Date of birth
+    private String direccion;         // Home address
+}
+```
+
+## Authentication
+
+Authentication is handled by the login endpoint (`POST /api/usuario/login`). The system:
+
+1. Accepts `matricula` and `contrasenia` in the request body
+2. The stored procedure hashes the password with SHA2-256 and compares against `password_hash` in `tbl_usuarios`
+3. On success, returns the full `Usuarios` object
+4. The frontend stores user data in `sessionStorage` with keys: `id_usuario`, `id_rol`, `nombre_usuario`, `matricula`
+5. All subsequent pages read `id_rol` from `sessionStorage` to enforce role-based access
+
+<Warning>
+Passwords are sent in plain text over HTTP. In production, always use HTTPS to protect credentials in transit.
+</Warning>
+
+## Fields reference
+
+| Field | Type | Description |
+|---|---|---|
+| `id_usuario` | int | Unique user ID |
+| `matricula` | String | Unique enrollment or staff number |
+| `id_rol` | String | Role: Administrador, Coordinador, Docente, Alumno |
+| `id_turno` | String | Shift: Matutino, Vespertino, Despresurizado |
+| `id_estatus` | String | Status: Activo, Inactivo, Eliminado |
+| `nombre` | String | First name |
+| `apellido_paterno` | String | Paternal surname |
+| `apellido_materno` | String | Maternal surname (optional) |
+| `correo` | String | Unique email address |
+| `telefono` | String | Phone number |
+| `fecha_nacimiento` | String | Date of birth |
+| `direccion` | String | Home address |
+
+## API endpoints
+
+See the [Users API reference](/api/users) for full endpoint documentation.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/api/usuario/login` | Authenticate a user |
+| GET | `/api/usuario/getAll` | List all users |
+| POST | `/api/usuario/insertar` | Create a new user |
+| POST | `/api/usuario/modificar` | Update user details |
+| POST | `/api/usuario/eliminar` | Soft-delete a user |

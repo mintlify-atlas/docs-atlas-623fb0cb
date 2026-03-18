@@ -1,0 +1,289 @@
+---
+title: "Classrooms API"
+description: "Create, update, delete, and retrieve classroom (salon) records, including furniture availability details per classroom."
+---
+
+## Salones object
+
+<ResponseField name="idSalon" type="integer">
+  Primary key of the classroom record.
+</ResponseField>
+
+<ResponseField name="idEdificio" type="integer">
+  ID of the building this classroom belongs to.
+</ResponseField>
+
+<ResponseField name="nombre" type="string">
+  Classroom identifier or name (e.g. `A-101`, `Lab Redes`).
+</ResponseField>
+
+<ResponseField name="tipo" type="string">
+  General classroom type code.
+</ResponseField>
+
+<ResponseField name="tipoSalon" type="string">
+  Detailed classroom type label (e.g. `Aula`, `Laboratorio`, `Taller`).
+</ResponseField>
+
+<ResponseField name="capacidad" type="integer">
+  Maximum student capacity of the classroom.
+</ResponseField>
+
+<ResponseField name="edificio" type="string">
+  Building name (read-only, joined).
+</ResponseField>
+
+<ResponseField name="estatus" type="string">
+  Classroom status (e.g. `Activo`, `En mantenimiento`, `Inactivo`).
+</ResponseField>
+
+<ResponseField name="ubicacionEdificio" type="string">
+  Physical location / address of the building (read-only, joined).
+</ResponseField>
+
+<ResponseField name="pisosEdificio" type="integer">
+  Number of floors in the building (read-only, joined).
+</ResponseField>
+
+<ResponseField name="divisionAcademica" type="string">
+  Academic division the building belongs to (read-only, joined).
+</ResponseField>
+
+<ResponseField name="tipoMobiliario" type="string">
+  Primary type of furniture in this classroom (read-only, aggregated).
+</ResponseField>
+
+<ResponseField name="totalMobiliario" type="integer">
+  Total furniture units in the classroom.
+</ResponseField>
+
+<ResponseField name="disponibles" type="integer">
+  Furniture units currently available.
+</ResponseField>
+
+<ResponseField name="enUso" type="integer">
+  Furniture units currently in use or on loan.
+</ResponseField>
+
+---
+
+## GET /api/salones/getAll
+
+Returns all classrooms with joined building and furniture summary data.
+
+### Request
+
+```
+GET /api/salones/getAll
+```
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/salones/getAll
+```
+
+### Response — 200 OK
+
+JSON array of `Salones` objects.
+
+```json
+[
+  {
+    "idSalon": 1,
+    "idEdificio": 1,
+    "nombre": "A-101",
+    "tipoSalon": "Aula",
+    "capacidad": 30,
+    "edificio": "Edificio A",
+    "estatus": "Activo",
+    "totalMobiliario": 32,
+    "disponibles": 30,
+    "enUso": 2
+  }
+]
+```
+
+---
+
+## POST /api/salones/insertar
+
+Creates a new classroom record.
+
+### Request
+
+```
+POST /api/salones/insertar
+Content-Type: application/json
+```
+
+<ParamField body="idEdificio" type="integer" required>
+  ID of the building where the classroom is located.
+</ParamField>
+
+<ParamField body="nombre" type="string" required>
+  Classroom name or identifier (e.g. `B-204`).
+</ParamField>
+
+<ParamField body="tipo" type="string">
+  Classroom type code.
+</ParamField>
+
+<ParamField body="tipoSalon" type="string">
+  Detailed classroom type label.
+</ParamField>
+
+<ParamField body="capacidad" type="integer" required>
+  Maximum capacity of the classroom.
+</ParamField>
+
+<ParamField body="estatus" type="string">
+  Initial status of the classroom.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/salones/insertar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "idEdificio": 2,
+    "nombre": "B-204",
+    "tipoSalon": "Laboratorio",
+    "capacidad": 25,
+    "estatus": "Activo"
+  }'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "mensaje": "Salón registrado correctamente" }
+```
+
+**400 Bad Request**
+```json
+{ "mensaje": "Error: <detail>" }
+```
+
+---
+
+## POST /api/salones/actualizar
+
+Updates an existing classroom record. Include `idSalon` in the body.
+
+### Request
+
+```
+POST /api/salones/actualizar
+Content-Type: application/json
+```
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/salones/actualizar \
+  -H "Content-Type: application/json" \
+  -d '{
+    "idSalon": 1,
+    "nombre": "A-101",
+    "capacidad": 35,
+    "estatus": "En mantenimiento"
+  }'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "mensaje": "Salón actualizado correctamente" }
+```
+
+**400 Bad Request**
+```json
+{ "mensaje": "Error: <detail>" }
+```
+
+---
+
+## POST /api/salones/eliminar
+
+Deletes a classroom record by its ID.
+
+### Request
+
+```
+POST /api/salones/eliminar
+Content-Type: application/json
+```
+
+<ParamField body="idSalon" type="integer" required>
+  Primary key of the classroom to delete.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/salones/eliminar \
+  -H "Content-Type: application/json" \
+  -d '{"idSalon": 1}'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "mensaje": "Salón eliminado correctamente" }
+```
+
+**400 Bad Request**
+```json
+{ "mensaje": "Error: <detail>" }
+```
+
+---
+
+## GET /api/salones/detalle/{id}
+
+Returns detailed furniture and usage information for a single classroom.
+
+### Request
+
+```
+GET /api/salones/detalle/{id}
+```
+
+<ParamField path="id" type="integer" required>
+  The `idSalon` of the classroom to retrieve.
+</ParamField>
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/salones/detalle/1
+```
+
+### Response — 200 OK
+
+JSON array of `Salones` objects with full furniture detail for that classroom.
+
+```json
+[
+  {
+    "idSalon": 1,
+    "nombre": "A-101",
+    "edificio": "Edificio A",
+    "capacidad": 30,
+    "tipoMobiliario": "Silla",
+    "totalMobiliario": 32,
+    "disponibles": 30,
+    "enUso": 2
+  }
+]
+```
+
+**500 Internal Server Error**
+```json
+{ "mensaje": "Error al obtener detalle: <detail>" }
+```

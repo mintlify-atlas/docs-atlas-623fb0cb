@@ -1,0 +1,165 @@
+---
+title: "Architecture"
+description: "Three-tier MVC architecture of the GAM system: REST web layer, Java controller core, and MySQL database."
+---
+
+## Overview
+
+GAM is structured as a classic three-tier application. The browser delivers HTML/JS pages that call a JAX-RS REST API. The REST layer delegates business logic to Java controllers, which execute MySQL stored procedures and return results as JSON.
+
+```mermaid
+flowchart TD
+    Browser["Browser\nHTML + JS + Bootstrap 5"]
+    REST["IntegradoraII_Web\nJAX-RS REST Layer"]
+    Core["IntegradoraWeb_core\nControllers + ConexionMySQL"]
+    Model["IntegradoraWeb_model\nJava POJOs"]
+    DB[("MySQL\ndb_gam")]
+
+    Browser -- "HTTP JSON" --> REST
+    REST -- "calls" --> Core
+    Core -- "uses" --> Model
+    Core -- "JDBC CallableStatement" --> DB
+    DB -- "ResultSet" --> Core
+    Core -- "Usuarios / Inventario / ..." --> REST
+    REST -- "JSON Response" --> Browser
+```
+
+## Three-project structure
+
+<CardGroup cols={2}>
+  <Card title="IntegradoraII_Web" icon="globe">
+    The deployable WAR. Contains all JAX-RS REST endpoint classes under `src/java/org/utl/dsm/rest/` and the static frontend (HTML, CSS, JS) under `web/`. This project has a runtime dependency on both core and model.
+  </Card>
+  <Card title="IntegradoraWeb_core" icon="server">
+    Business logic and database access. Houses `ConexionMySQL.java` for JDBC connection management and one controller class per module (e.g., `ControllerUsuarios`, `ControllerInventario`, `ControllerReservacion`). All DB calls go through MySQL stored procedures via `CallableStatement`.
+  </Card>
+  <Card title="IntegradoraWeb_model" icon="database">
+    Plain Java POJOs with no dependencies. One class per entity — `Usuarios`, `Inventario`, `Salones`, `Reservacion`, `Prestamos`, `Reporte`, `DashBoard`, `Edificios`, `Actividad`. These are shared by both the REST layer and the controllers for serialization and parameter passing.
+  </Card>
+  <Card title="00_BD / db_v1" icon="table">
+    Nine ordered SQL scripts that build the `db_gam` MySQL database: DDL tables, seed data, and stored procedures for every module (login, inventory, reservations, salons, loans, reports, dashboard triggers).
+  </Card>
+</CardGroup>
+
+## Request lifecycle
+
+Every client request follows this path:
+
+1. **Browser** sends an HTTP request (typically `fetch()` with `Content-Type: application/json`).
+2. **JAX-RS REST class** receives the request, deserializes the JSON body into a model POJO using Gson, and delegates to the corresponding controller.
+3. **Controller** opens a `ConexionMySQL` connection and executes a stored procedure via `CallableStatement`.
+4. **MySQL** runs the stored procedure and returns a `ResultSet`.
+5. **Controller** maps the `ResultSet` rows back into model POJOs and returns the list.
+6. **REST class** serializes the result to JSON with Gson and returns a `jakarta.ws.rs.core.Response`.
+7. **Browser** receives the JSON and updates the DOM.
+
+The login flow as a concrete example:
+
+```java ControllerUsuarios.java
+public Usuarios login(String usuario, String contrasenia) throws SQLException {
+    String sql = "{CALL sp_login_usuario(?, ?)}";
+    ConexionMySQL connMySQL = new ConexionMySQL();
+    Connection conn = connMySQL.open();
+    CallableStatement cstmt = conn.prepareCall(sql);
+
+    cstmt.setString(1, usuario);
+    cstmt.setString(2, contrasenia);
+
+    ResultSet rs = cstmt.executeQuery();
+    Usuarios u = null;
+
+    if (rs.next()) {
+        int success = rs.getInt("success");
+        if (success == 1) {
+            u = new Usuarios();
+            u.setId_usuario(rs.getInt("id_usuario"));
+            u.setMatricula(rs.getString("matricula"));
+            u.setId_rol(rs.getString("id_rol"));
+            // ... additional fields mapped from ResultSet
+        }
+    }
+    return u;
+}
+```
+
+The REST endpoint wraps this in a JAX-RS handler:
+
+```java RESTUsuarios.java
+@POST
+@Path("login")
+@Consumes(MediaType.APPLICATION_JSON)
+@Produces(MediaType.APPLICATION_JSON)
+public Response login(Usuarios ul) {
+    ControllerUsuarios ctrl = new ControllerUsuarios();
+    Usuarios u = ctrl.login(ul.getMatricula(), ul.getContrasenia());
+
+    if (u == null) {
+        JsonObject error = new JsonObject();
+        error.addProperty("error", "Credenciales inválidas o usuario inactivo.");
+        return Response.status(Response.Status.UNAUTHORIZED).entity(error.toString()).build();
+    }
+
+    return Response.status(Response.Status.OK).entity(new Gson().toJson(u)).build();
+}
+```
+
+## Frontend architecture
+
+The frontend is a set of plain HTML pages served from `IntegradoraII_Web/web/`. There is no build step or framework — all interactivity is vanilla JavaScript.
+
+| Concern | Implementation |
+|---|---|
+| Styling | Custom CSS (`login.css`) + Bootstrap 5 (loaded from CDN) |
+| Fonts | Google Fonts — Quicksand |
+| HTTP calls | `fetch()` with `async/await`, targeting `http://localhost:8080/IntegradoraII_Web/api/` |
+| JSON serialization | Native `JSON.stringify()` / `JSON.parse()` |
+| Entry point | `index.html` — login form; on success redirects to `administrador/dashboard.html` |
+| Sidebar toggle | `main.js` toggles `.sb-hidden` on `<body>` and highlights the active nav link |
+
+## Role-based auth flow
+
+Authentication is stateless on the server; the client maintains session state in `localStorage`.
+
+```javascript main.js
+// After a successful POST /api/usuario/login response:
+localStorage.setItem("id_usuario",     data.id_usuario);
+localStorage.setItem("id_rol",         data.id_rol);
+localStorage.setItem("nombre_usuario", `${data.nombre} ${data.apellido_paterno}`);
+localStorage.setItem("matricula",      data.matricula);
+
+window.location.href = "administrador/dashboard.html";
+```
+
+Protected pages are expected to read `localStorage` at load time and redirect unauthenticated visitors back to `index.html`. The `id_rol` value controls which UI sections are visible to each user role.
+
+<Note>
+  There is no server-side session or JWT token. The `localStorage` values are trusted by the frontend. Sensitive deployments should add a token-based auth layer.
+</Note>
+
+## Database layer
+
+All database interactions use MySQL stored procedures — there are no inline SQL strings in the controller layer beyond `{CALL sp_name(...)}` call syntax.
+
+<CardGroup cols={2}>
+  <Card title="Schema scripts" icon="file-code">
+    `00_db_gam_v1.sql` creates all tables in `db_gam`: divisions, careers, groups, persons, administrators, users, roles, shifts, buildings, classrooms, furniture types, inventory, reservations, loans, and activity log.
+  </Card>
+  <Card title="Stored procedures" icon="cog">
+    Each module has dedicated SPs — for example `sp_login_usuario`, `sp_InsertarUsuario`, `sp_ModificarUsuario`, `sp_ConsultarUsuarios`, `sp_EliminarUsuario`. Business validation (e.g., checking that a classroom belongs to the correct building) is enforced inside the SP, not the Java layer.
+  </Card>
+</CardGroup>
+
+### JDBC connection
+
+All controllers instantiate `ConexionMySQL` directly and are responsible for closing the connection:
+
+```java ConexionMySQL.java
+String url = "jdbc:mysql://localhost:3306/db_gam"
+           + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+Class.forName("com.mysql.cj.jdbc.Driver");
+conn = DriverManager.getConnection(url, user, password);
+```
+
+<Warning>
+  Connection pooling is not configured. Each request opens and closes a new `java.sql.Connection`. For production use, replace this with a JNDI data source configured on the application server.
+</Warning>

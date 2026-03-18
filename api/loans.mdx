@@ -1,0 +1,265 @@
+---
+title: "Loans API"
+description: "Create, retrieve, update, and delete furniture loan records. Each loan tracks the borrower, the furniture item, exit and return dates, and the loan status."
+---
+
+## Prestamos object
+
+<ResponseField name="id_prestamo" type="integer">
+  Primary key of the loan record.
+</ResponseField>
+
+<ResponseField name="nombre" type="string">
+  Full name of the person borrowing the furniture.
+</ResponseField>
+
+<ResponseField name="matricula" type="string">
+  Matriculation number of the borrower.
+</ResponseField>
+
+<ResponseField name="id_rol" type="string">
+  Role of the borrower at the time of the loan (e.g. `Docente`, `Alumno`).
+</ResponseField>
+
+<ResponseField name="id_mobiliario" type="string">
+  Unique furniture code of the item being lent.
+</ResponseField>
+
+<ResponseField name="fecha_salida" type="string">
+  Date the item left the inventory, formatted as `YYYY-MM-DD`.
+</ResponseField>
+
+<ResponseField name="fecha_devolucion_prevista" type="string">
+  Expected return date, formatted as `YYYY-MM-DD`.
+</ResponseField>
+
+<ResponseField name="fecha_devolucion_real" type="string">
+  Actual return date once the item is brought back, formatted as `YYYY-MM-DD`. `null` while the loan is still open.
+</ResponseField>
+
+<ResponseField name="estatus_prestamo" type="string">
+  Current status of the loan (e.g. `Activo`, `Devuelto`, `Vencido`).
+</ResponseField>
+
+<ResponseField name="observaciones_salida" type="string">
+  Notes recorded when the item was checked out.
+</ResponseField>
+
+<ResponseField name="observaciones_entrada" type="string">
+  Notes recorded when the item was returned.
+</ResponseField>
+
+<ResponseField name="id_turno" type="string">
+  Shift during which the loan was created (e.g. `Matutino`, `Vespertino`).
+</ResponseField>
+
+<ResponseField name="correo" type="string">
+  Email address of the borrower.
+</ResponseField>
+
+<ResponseField name="telefono" type="string">
+  Phone number of the borrower.
+</ResponseField>
+
+---
+
+## GET /api/prestamos/getAll
+
+Returns all loan records.
+
+### Request
+
+```
+GET /api/prestamos/getAll
+```
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/prestamos/getAll
+```
+
+### Response — 200 OK
+
+JSON array of `Prestamos` objects.
+
+```json
+[
+  {
+    "id_prestamo": 1,
+    "nombre": "Juan Pérez Ramírez",
+    "matricula": "210045",
+    "id_rol": "Docente",
+    "id_mobiliario": "MOB-012",
+    "fecha_salida": "2026-03-10",
+    "fecha_devolucion_prevista": "2026-03-17",
+    "fecha_devolucion_real": null,
+    "estatus_prestamo": "Activo",
+    "observaciones_salida": "En buen estado",
+    "id_turno": "Matutino",
+    "correo": "juan.perez@utl.edu.mx",
+    "telefono": "7779876543"
+  }
+]
+```
+
+---
+
+## POST /api/prestamos/insert
+
+Creates a new loan record.
+
+### Request
+
+```
+POST /api/prestamos/insert
+Content-Type: application/json
+```
+
+<ParamField body="nombre" type="string" required>
+  Full name of the borrower.
+</ParamField>
+
+<ParamField body="matricula" type="string" required>
+  Matriculation number of the borrower.
+</ParamField>
+
+<ParamField body="id_rol" type="string">
+  Role of the borrower.
+</ParamField>
+
+<ParamField body="id_mobiliario" type="string" required>
+  Furniture code for the item being lent.
+</ParamField>
+
+<ParamField body="fecha_salida" type="string" required>
+  Checkout date in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField body="fecha_devolucion_prevista" type="string" required>
+  Expected return date in `YYYY-MM-DD` format.
+</ParamField>
+
+<ParamField body="estatus_prestamo" type="string">
+  Initial loan status. Defaults to `Activo`.
+</ParamField>
+
+<ParamField body="observaciones_salida" type="string">
+  Notes at checkout.
+</ParamField>
+
+<ParamField body="id_turno" type="string">
+  Shift when the loan is created.
+</ParamField>
+
+<ParamField body="correo" type="string">
+  Borrower's email address.
+</ParamField>
+
+<ParamField body="telefono" type="string">
+  Borrower's phone number.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/prestamos/insert \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nombre": "Juan Pérez Ramírez",
+    "matricula": "210045",
+    "id_mobiliario": "MOB-012",
+    "fecha_salida": "2026-03-18",
+    "fecha_devolucion_prevista": "2026-03-25",
+    "estatus_prestamo": "Activo",
+    "id_turno": "Matutino",
+    "correo": "juan.perez@utl.edu.mx"
+  }'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "result": "OK" }
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "<detail>" }
+```
+
+---
+
+## POST /api/prestamos/update
+
+Updates an existing loan record. Send the full `Prestamos` object including `id_prestamo`.
+
+### Request
+
+```
+POST /api/prestamos/update
+Content-Type: application/json
+```
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/prestamos/update \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id_prestamo": 1,
+    "fecha_devolucion_real": "2026-03-18",
+    "estatus_prestamo": "Devuelto",
+    "observaciones_entrada": "Regresado sin daños"
+  }'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "result": "OK" }
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "<exception detail>" }
+```
+
+---
+
+## POST /api/prestamos/delete
+
+Deletes a loan record by ID.
+
+### Request
+
+```
+POST /api/prestamos/delete
+Content-Type: application/json
+```
+
+<ParamField body="id_prestamo" type="integer" required>
+  Primary key of the loan record to delete.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/prestamos/delete \
+  -H "Content-Type: application/json" \
+  -d '{"id_prestamo": 1}'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "result": "OK" }
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "<detail>" }
+```

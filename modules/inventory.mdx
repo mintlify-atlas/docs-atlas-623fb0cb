@@ -1,0 +1,117 @@
+---
+title: "Inventory management"
+description: "Track and manage all furniture and equipment across buildings and classrooms."
+---
+
+The inventory module is the core of GAM. It tracks every physical asset — chairs, projectors, cables, whiteboards — assigned to specific classrooms or administrative areas.
+
+## How it works
+
+<Steps>
+  <Step title="Browse inventory">
+    Open **Inventario** from the sidebar. The table lists all inventory items grouped by material type with counts for total, available, and in-use items.
+  </Step>
+  <Step title="Search by material type">
+    Use the search/filter to narrow items by material name (e.g., "Silla", "Cañon"). The frontend calls `GET /api/inventario/getByName?nombre={nombre}`.
+  </Step>
+  <Step title="Register new item">
+    Click **Agregar** to open the registration form. Select the building (Edificio), then the classroom (Salon), item type, category, location, and status. Submit to call `POST /api/inventario/save`.
+  </Step>
+  <Step title="Edit or delete">
+    Each row has **Edit** and **Delete** actions, which call `POST /api/inventario/update` and `POST /api/inventario/delete` respectively.
+  </Step>
+</Steps>
+
+## Item types
+
+The `id_tipo_mobi` field uses one of these ENUM values:
+
+| Value | Description |
+|---|---|
+| `Silla` | Chair |
+| `Mesa` | Table/Desk |
+| `Pizarron` | Whiteboard |
+| `Ventana` | Window unit |
+| `Cañon` | Projector/Cannon |
+| `Pantalla` | Projection screen |
+| `Extension` | Extension cord |
+| `HDMI` | HDMI cable |
+| `Proyector` | Projector |
+
+## Categories
+
+Each item belongs to one category (`id_categoria_mobi`):
+
+| Value | Description |
+|---|---|
+| `Tecnología` | Technology devices |
+| `Cables` | Cables and connectors |
+| `Eléctrico` | Electrical equipment |
+| `Papelería` | Stationery/office supplies |
+
+## Location types
+
+Items can be assigned to one of two locations (`id_ubicacion`):
+
+| Value | Description |
+|---|---|
+| `Edificio` | Located inside a specific building/classroom |
+| `Administracion` | Located in the administrative area |
+
+## Status fields
+
+Each item has two independent status fields:
+
+**`id_estatus`** — Record status (for soft-delete pattern):
+
+| Value | Description |
+|---|---|
+| `Activo` | Item is active and managed |
+| `Inactivo` | Item is temporarily inactive |
+| `Eliminado` | Logically deleted (hidden from normal views) |
+
+**`id_estatus_actual`** — Availability status:
+
+| Value | Description |
+|---|---|
+| `Disponible` | Item is available for use or loan |
+| `En uso` | Item is currently on loan or in use |
+
+## Data model
+
+```java Inventario.java
+public class Inventario {
+    private int    id_inventario;      // Primary key
+    private int    id_salon;           // Classroom ID
+    private String id_mobiliario;      // Asset code (e.g., "SL-001")
+    private int    id_edificio;        // Building ID
+    private String id_ubicacion;       // "Edificio" | "Administracion"
+    private String id_tipo_mobi;       // Asset type ENUM
+    private String id_categoria_mobi;  // Category ENUM
+    private String id_estatus;         // Record status ENUM
+    private String id_estatus_actual;  // Availability ENUM
+    private String observaciones;      // Free-text notes
+    // Denormalized display fields (from JOINs):
+    private String nombreSalon;
+    private String nombreEdificio;
+    private String nombre;             // Material type display name
+    private int    total;
+    private int    disponibles;
+    private int    uso;
+    private double pct_disponibles;    // Percentage available
+}
+```
+
+## API endpoints
+
+See the [Inventory API reference](/api/inventory) for full endpoint documentation.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/inventario/getAll` | List all inventory items |
+| GET | `/api/inventario/getByName?nombre=X` | Filter by material type |
+| POST | `/api/inventario/save` | Register new item |
+| POST | `/api/inventario/update` | Update existing item |
+| POST | `/api/inventario/delete` | Soft-delete item |
+| GET | `/api/inventario/getEdificios` | List available buildings |
+| GET | `/api/inventario/getSalones?idEdificio=N` | List classrooms in a building |

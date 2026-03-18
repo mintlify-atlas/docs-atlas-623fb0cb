@@ -1,0 +1,87 @@
+---
+title: "Dashboard API"
+description: "Returns summary counts for the administrator dashboard: total furniture, total users, weekly reports, and active reservations, plus a recent activity feed."
+---
+
+## GET /api/dashboard/resumen
+
+Retrieves a consolidated `DashBoard` object containing high-level KPIs and a list of recent activities. This is the first call made when an administrator loads the dashboard page.
+
+### Request
+
+```
+GET /api/dashboard/resumen
+```
+
+No parameters required.
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/dashboard/resumen
+```
+
+### Response
+
+#### 200 OK
+
+```json
+{
+  "totalMobiliario": 342,
+  "totalUsuarios": 58,
+  "reporteSemanal": 7,
+  "activas": 12,
+  "actividades": [
+    {
+      "titulo": "Nuevo préstamo registrado",
+      "descripcion": "Silla de oficina prestada al docente Rodríguez",
+      "fechaActividad": "2026-03-17",
+      "autor": "admin"
+    }
+  ]
+}
+```
+
+<ResponseField name="totalMobiliario" type="integer">
+  Total number of furniture items registered across all buildings and classrooms.
+</ResponseField>
+
+<ResponseField name="totalUsuarios" type="integer">
+  Total number of user accounts in the system (all statuses).
+</ResponseField>
+
+<ResponseField name="reporteSemanal" type="integer">
+  Number of damage/issue reports submitted during the current week.
+</ResponseField>
+
+<ResponseField name="activas" type="integer">
+  Number of currently active classroom reservations.
+</ResponseField>
+
+<ResponseField name="actividades" type="array">
+  List of recent activity entries for the activity feed.
+
+  <Expandable title="Actividad object">
+    <ResponseField name="titulo" type="string">
+      Short title describing the activity event.
+    </ResponseField>
+    <ResponseField name="descripcion" type="string">
+      Longer description with context about what happened.
+    </ResponseField>
+    <ResponseField name="fechaActividad" type="string">
+      Date the activity occurred, formatted as `YYYY-MM-DD`.
+    </ResponseField>
+    <ResponseField name="autor" type="string">
+      Matricula or identifier of the user who triggered the activity.
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+#### 500 Internal Server Error
+
+```json
+{
+  "result": "error",
+  "message": "Error al consultar inventario: <detail>"
+}
+```

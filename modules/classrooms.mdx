@@ -1,0 +1,107 @@
+---
+title: "Classrooms and buildings"
+description: "Manage the physical spaces — classrooms, labs, and buildings — available within the university."
+---
+
+The classrooms module (Salones) manages the physical spaces available for inventory assignment, reservations, and loans. Each classroom belongs to a building (Edificio), which belongs to an academic division.
+
+## Space types
+
+Each classroom has a type (`tipoSalon` / `id_tipo_salon`):
+
+| Type | Description |
+|---|---|
+| `Salon` | Regular classroom |
+| `Laboratorio` | Computer lab or specialized lab |
+| `Sala` | Meeting room or conference room |
+
+## Status values
+
+| Status | Description |
+|---|---|
+| `Activo` | Space is in use and available |
+| `Inactivo` | Space is temporarily unavailable |
+| `Eliminado` | Logically deleted |
+
+## Buildings
+
+Classrooms are grouped under buildings (Edificios). Each building record includes:
+
+| Field | Description |
+|---|---|
+| `nombre` | Building name (unique) |
+| `ubicacion` | Physical location/address |
+| `pisos` | Number of floors |
+| `total_salones` | Total number of classrooms |
+| `id_div_academica` | Academic division this building belongs to |
+| `id_estatus` | Activo / Inactivo / Eliminado |
+
+## How it works
+
+<Steps>
+  <Step title="View classrooms">
+    Open **Salones** from the sidebar. The table shows all classrooms with their building, type, capacity, academic division, and status.
+  </Step>
+  <Step title="Add a classroom">
+    Click **Agregar Salón**. Fill in the classroom name, select its building, set the type and capacity. Submit to call `POST /api/salones/insertar`.
+  </Step>
+  <Step title="Edit a classroom">
+    Update classroom details (name, capacity, status) via `POST /api/salones/actualizar`.
+  </Step>
+  <Step title="View classroom detail">
+    The detail view for a classroom (`GET /api/salones/detalle/{id}`) shows inventory breakdown: total items, available count, in-use count, by furniture type.
+  </Step>
+  <Step title="Delete a classroom">
+    Soft-delete via `POST /api/salones/eliminar` with the `idSalon` in the request body.
+  </Step>
+</Steps>
+
+## Data model
+
+```java Salones.java
+public class Salones {
+    private int    idSalon;           // Primary key
+    private int    idEdificio;        // Building ID
+    private String nombre;            // Classroom name (unique)
+    private String tipo;              // Type: Salon | Laboratorio | Sala
+    private String tipoSalon;         // Alias for tipo
+    private int    capacidad;         // Maximum number of occupants
+    private String estatus;           // Activo | Inactivo | Eliminado
+    // Denormalized display fields:
+    private String edificio;          // Building name
+    private String ubicacionEdificio; // Building location
+    private int    pisosEdificio;     // Building floors
+    private String divisionAcademica; // Academic division name
+    // Inventory summary fields:
+    private String tipoMobiliario;    // Furniture type
+    private int    totalMobiliario;   // Total items in classroom
+    private int    disponibles;       // Available items
+    private int    enUso;             // Items currently in use
+}
+```
+
+## Building model
+
+```java Edificios.java
+public class Edificios {
+    private int    id_edificio;  // Primary key
+    private String nombre;       // Building name
+}
+```
+
+<Note>
+The `Edificios` class used in the API is a lightweight version for dropdown population. The full building schema with all fields is defined in `tbl_edificios` in the database.
+</Note>
+
+## API endpoints
+
+See the [Classrooms API reference](/api/classrooms) for full endpoint documentation.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/salones/getAll` | List all classrooms |
+| GET | `/api/salones/detalle/{id}` | Get classroom inventory detail |
+| POST | `/api/salones/insertar` | Add a new classroom |
+| POST | `/api/salones/actualizar` | Update classroom details |
+| POST | `/api/salones/eliminar` | Soft-delete a classroom |
+| GET | `/api/inventario/getEdificios` | List buildings (for dropdowns) |

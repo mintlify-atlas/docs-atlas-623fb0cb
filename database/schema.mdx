@@ -1,0 +1,133 @@
+---
+title: "Database schema"
+description: "Complete reference for the db_gam MySQL database — all tables, column definitions, and entity relationships for GAM."
+---
+
+GAM uses a single MySQL database named `db_gam`. It models the full academic furniture management lifecycle: users, buildings, classrooms, inventory, loans, reservations, and reports.
+
+## Tables overview
+
+| Table | Description |
+|---|---|
+| `tbl_div_academica` | Academic divisions (e.g. Tecnologías de la Información) |
+| `tbl_carreras` | Degree programs, linked to a division |
+| `tbl_grupos` | Student groups with term number and career |
+| `tbl_personas` | Base person record: name, email, phone, address |
+| `tbl_administrativos` | Staff linked to a person, with contract type and division |
+| `tbl_alumnos` | Students linked to a person and a group |
+| `tbl_usuarios` | System accounts with role, shift, and status |
+| `tbl_edificios` | Buildings with floor count and division assignment |
+| `tbl_salones` | Classrooms/labs/rooms inside a building |
+| `tbl_inventario` | Furniture and equipment items assigned to rooms |
+| `tbl_reportes_mobiliario` | Damage/missing reports filed against inventory items |
+| `tbl_historial_reporte` | Status change history for each report |
+| `tbl_prestamos_mobiliario` | Furniture loan records with checkout and return dates |
+| `tbl_reservaciones` | Classroom reservation requests |
+| `tbl_bitacora` | Activity log populated automatically by triggers |
+
+---
+
+## Key table definitions
+
+### tbl_usuarios
+
+User accounts for everyone who can log in to GAM. Passwords are stored as SHA-256 hashes.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id_usuario` | INT | PK, AUTO_INCREMENT | |
+| `id_persona` | INT | FK → tbl_personas | Cascades on delete/update |
+| `matricula` | VARCHAR(50) | UNIQUE, NOT NULL | Login identifier |
+| `password_hash` | CHAR(64) | NOT NULL | SHA2(password, 256) |
+| `id_rol` | ENUM | NOT NULL | `Administrador`, `Coordinador`, `Docente`, `Alumno` |
+| `id_turno` | ENUM | NOT NULL | `Matutino`, `Vespertino`, `Despresurizado` |
+| `id_estatus` | ENUM | NOT NULL | `Activo`, `Inactivo`, `Eliminado` |
+
+### tbl_inventario
+
+Every physical furniture or equipment item is tracked here, assigned to a specific room and building.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id_inventario` | INT | PK, AUTO_INCREMENT | |
+| `id_salon` | INT | FK → tbl_salones | Cascades on delete/update |
+| `id_mobiliario` | VARCHAR(10) | NOT NULL | Human-readable code, e.g. `MOB001` |
+| `id_edificio` | INT | FK → tbl_edificios | Cascades on delete/update |
+| `id_ubicacion` | ENUM | | `Edificio`, `Administracion` |
+| `id_tipo_mobi` | ENUM | NOT NULL | `Silla`, `Mesa`, `Pizarron`, `Ventana`, `Cañon`, `Pantalla`, `Extension`, `HDMI`, `Proyector` |
+| `id_categoria_mobi` | ENUM | NOT NULL | `Tecnología`, `Cables`, `Eléctrico`, `Papelería` |
+| `id_estatus` | ENUM | NOT NULL | `Activo`, `Inactivo`, `Eliminado` |
+| `id_estatus_actual` | ENUM | NOT NULL | `Disponible`, `En uso` |
+| `observaciones` | TEXT | | Free-text notes |
+
+### tbl_salones
+
+Classrooms, labs, and meeting rooms belonging to a building.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id_salon` | INT | PK, AUTO_INCREMENT | |
+| `id_edificio` | INT | FK → tbl_edificios | Cascades on delete/update |
+| `id_tipo_salon` | ENUM | NOT NULL | `Salon`, `Laboratorio`, `Sala` |
+| `nombre` | VARCHAR(50) | UNIQUE, NOT NULL | Room display name |
+| `capacidad_personas` | INT | NOT NULL | Max occupancy |
+| `id_estatus` | ENUM | NOT NULL | `Activo`, `Inactivo`, `Eliminado` |
+
+### tbl_reservaciones
+
+Classroom reservation requests made by users.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id_reserva` | INT | PK, AUTO_INCREMENT | |
+| `id_usuario` | INT | FK → tbl_usuarios | Cascades on delete/update |
+| `id_salon` | INT | FK → tbl_salones | Cascades on delete/update |
+| `fecha_hora` | DATETIME | NOT NULL | Requested date and time |
+| `estatus` | ENUM | NOT NULL | `Pendiente`, `Activo`, `Rechazado`, `Finalizado`, `Eliminado` |
+
+### tbl_prestamos_mobiliario
+
+Furniture loan lifecycle, from checkout through return or loss.
+
+| Column | Type | Constraints | Notes |
+|---|---|---|---|
+| `id_prestamo` | INT | PK, AUTO_INCREMENT | |
+| `id_usuario` | INT | FK → tbl_usuarios | |
+| `id_inventario` | INT | FK → tbl_inventario | |
+| `fecha_salida` | TIMESTAMP | DEFAULT CURRENT_TIMESTAMP | Checkout timestamp |
+| `fecha_devolucion_prevista` | DATETIME | | Expected return date |
+| `fecha_devolucion_real` | DATETIME | NULL | Actual return date |
+| `estatus_prestamo` | ENUM | DEFAULT `Activo` | `Activo`, `Devuelto`, `Atrasado`, `Extraviado`, `Eliminado` |
+| `observaciones_salida` | TEXT | | Condition notes at checkout |
+| `observaciones_entrada` | TEXT | | Condition notes at return |
+
+---
+
+## Entity relationship diagram
+
+```mermaid
+erDiagram
+    tbl_div_academica ||--o{ tbl_carreras : "has"
+    tbl_div_academica ||--o{ tbl_administrativos : "belongs to"
+    tbl_div_academica ||--o{ tbl_edificios : "belongs to"
+    tbl_carreras ||--o{ tbl_grupos : "has"
+    tbl_grupos ||--o{ tbl_alumnos : "contains"
+    tbl_personas ||--|| tbl_administrativos : "is"
+    tbl_personas ||--o{ tbl_alumnos : "is"
+    tbl_personas ||--|| tbl_usuarios : "has account"
+    tbl_edificios ||--o{ tbl_salones : "contains"
+    tbl_salones ||--o{ tbl_inventario : "holds"
+    tbl_edificios ||--o{ tbl_inventario : "references"
+    tbl_usuarios ||--o{ tbl_reportes_mobiliario : "files"
+    tbl_usuarios ||--o{ tbl_prestamos_mobiliario : "requests"
+    tbl_usuarios ||--o{ tbl_reservaciones : "makes"
+    tbl_usuarios ||--o{ tbl_historial_reporte : "updates"
+    tbl_inventario ||--o{ tbl_reportes_mobiliario : "reported in"
+    tbl_inventario ||--o{ tbl_prestamos_mobiliario : "loaned as"
+    tbl_reportes_mobiliario ||--o{ tbl_historial_reporte : "tracked by"
+    tbl_salones ||--o{ tbl_reservaciones : "reserved as"
+```
+
+<Note>
+  All deletions in GAM are **logical** — records are marked with status `Eliminado` rather than physically removed. This preserves historical data integrity across reports, loans, and reservations.
+</Note>

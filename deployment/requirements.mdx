@@ -1,0 +1,79 @@
+---
+title: "System requirements"
+description: "Hardware, software, and library requirements for deploying GAM on your server or development machine."
+---
+
+GAM (Gestor Académico para Mobiliario) is a Java EE web application that runs on a servlet container and connects to a MySQL database. Before you install or deploy it, make sure your environment meets the requirements below.
+
+<Note>
+  NetBeans IDE (22 or later) is the recommended development environment. The project ships with NetBeans `nbproject/` metadata — including the Ant build scripts and classpath definitions — that handle compilation and deployment automatically when you open the project folder in NetBeans.
+</Note>
+
+## Runtime requirements
+
+| Component | Minimum version | Notes |
+|-----------|----------------|-------|
+| Java Development Kit (JDK) | 17 | Source and target level are both set to `javac.source=17` / `javac.target=17` in `nbproject/project.properties`. A JDK 17+ installation is required; a JRE alone is not sufficient. |
+| Application server | Apache Tomcat 9.1+ | The project is configured with `j2ee.platform=9.1-web` and `j2ee.server.type=Tomcat`. GlassFish can also be used as an alternative. |
+| MySQL | 8.0+ | The JDBC URL uses `com.mysql.cj.jdbc.Driver` (MySQL Connector/J 8.x CJ driver). The connection string requires `serverTimezone=UTC` support, which was introduced in MySQL 8.0. |
+| Browser | Chrome 90+, Firefox 88+, Edge 90+, Safari 14+ | The frontend uses Bootstrap 5 and modern Fetch API calls. Internet Explorer is not supported. |
+
+## Required JAR libraries
+
+The following JARs must be on the compile-time and runtime classpath. They are listed in `nbproject/project.properties` under `javac.classpath` and are expected in `web/WEB-INF/lib` inside the WAR.
+
+### Application JARs (project modules)
+
+| JAR | Purpose |
+|-----|---------|
+| `IntegradoraWeb_core.jar` | Data access layer — includes `ConexionMySQL` and service classes |
+| `IntegradoraWeb_model.jar` | Entity/model layer — POJOs shared across all modules |
+
+### Third-party JARs
+
+| Library | Version | Purpose |
+|---------|---------|---------|
+| `gson` | 2.13.1 | JSON serialization / deserialization in REST endpoints |
+| `mysql-connector-java` | 8.0.26 | JDBC driver for MySQL (`com.mysql.cj.jdbc.Driver`) |
+| `jakarta.ws.rs-api` | 3.0.0 | JAX-RS API — REST annotations (`@GET`, `@POST`, `@Path`, etc.) |
+| `jakarta.servlet-api` | 5.0.0 | Servlet API required by the container |
+| `jakarta.annotation-api` | 2.0.0 | Jakarta annotations (`@PostConstruct`, etc.) |
+| `jakarta.inject-api` | 2.0.0 | CDI `@Inject` support |
+| `jakarta.json-api` | 2.0.0 | Jakarta JSON Processing API |
+| `jakarta.json.bind-api` | 2.0.0 | Jakarta JSON Binding API |
+| `jakarta.persistence-api` | 3.0.0 | JPA API (used for model annotations) |
+| `jakarta.validation-api` | 3.0.0 | Bean validation |
+| `jakarta.activation` | 2.0.0 | MIME type handling |
+| `jakarta.xml.bind-api` | 3.0.0 | JAXB API |
+| `jersey-server` | 3.x | Jersey JAX-RS server runtime |
+| `jersey-client` | 3.x | Jersey HTTP client |
+| `jersey-common` | 3.x | Shared Jersey utilities |
+| `jersey-container-servlet` | 3.x | Jersey Servlet container integration |
+| `jersey-container-servlet-core` | 3.x | Core servlet container support |
+| `jersey-hk2` | 3.x | HK2 dependency injection for Jersey |
+| `jersey-media-jaxb` | 3.x | JAXB media type support |
+| `jersey-media-json-binding` | 3.x | JSON-B media writer |
+| `jersey-media-sse` | 3.x | Server-Sent Events support |
+| `hk2-api` | 3.0.1 | HK2 inversion-of-control API |
+| `hk2-locator` | 3.0.1 | HK2 service locator |
+| `hk2-utils` | 3.0.1 | HK2 utilities |
+| `aopalliance-repackaged` | 3.0.1 | AOP Alliance interception, repackaged for HK2 |
+| `javassist` | 3.25.0-GA | Bytecode manipulation used by HK2 |
+| `yasson` | 2.0.1 | Reference JSON-B implementation |
+| `org.osgi.core` | 6.0.0 | OSGi core API (required by Jersey) |
+| `osgi-resource-locator` | 1.0.3 | OSGi resource locator for Jersey |
+| `commons-codec` | 1.16.1 | Apache Commons encoding utilities |
+
+## Frontend requirements
+
+The frontend is a set of static HTML/JS/CSS files served from the WAR. No build step is required.
+
+| Component | Version | Notes |
+|-----------|---------|-------|
+| Bootstrap | 5.x | Loaded from CDN — no local installation needed |
+| Bootstrap Icons | 1.x | Icon font loaded from CDN |
+| Vanilla JavaScript (ES2020+) | — | Uses `async/await`, Fetch API, `localStorage` |
+
+<Warning>
+  The JavaScript files hardcode `http://localhost:8080` as the base URL. If you deploy GAM to a remote server, you must update the `API_URL` constant in each file under `web/administrador/js/` before building the WAR.
+</Warning>

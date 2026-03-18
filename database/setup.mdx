@@ -1,0 +1,155 @@
+---
+title: "Database setup"
+description: "Step-by-step instructions for installing the db_gam MySQL database from the provided SQL scripts."
+---
+
+The GAM database is set up by running nine SQL scripts in order. Each script builds on the previous one — run them sequentially from a MySQL client or workbench.
+
+<Warning>
+  Script `00_db_gam_v1.sql` begins with `DROP DATABASE IF EXISTS db_gam`. Running it on an existing installation **will delete all data**. Back up any existing database before proceeding.
+</Warning>
+
+## Prerequisites
+
+- MySQL 8.0 or later
+- A user account with `CREATE`, `DROP`, `ALTER`, `INSERT`, `TRIGGER`, and `PROCEDURE` privileges
+- The nine SQL script files from `source/00_BD/db_v1/`
+
+---
+
+## Installation
+
+<Steps>
+  <Step title="Create the database">
+    The first script drops any existing `db_gam` database and creates a fresh one.
+
+    ```sql
+    DROP DATABASE IF EXISTS db_gam;
+    CREATE DATABASE IF NOT EXISTS db_gam;
+    USE db_gam;
+    ```
+
+    Run the full script:
+
+    ```bash
+    mysql -u root -p < 00_db_gam_v1.sql
+    ```
+
+    This creates all 15 tables: `tbl_div_academica`, `tbl_carreras`, `tbl_grupos`, `tbl_personas`, `tbl_administrativos`, `tbl_alumnos`, `tbl_usuarios`, `tbl_edificios`, `tbl_salones`, `tbl_inventario`, `tbl_reportes_mobiliario`, `tbl_historial_reporte`, `tbl_prestamos_mobiliario`, `tbl_reservaciones`, and `tbl_bitacora`.
+  </Step>
+
+  <Step title="Load seed data">
+    Populates the database with catalog records, demo users, buildings, rooms, inventory items, reports, loans, and reservations.
+
+    ```bash
+    mysql -u root -p db_gam < 01_db_gam_resgistros_v1.sql
+    ```
+
+    Seed data includes:
+    - 3 academic divisions and 8 degree programs
+    - 5 student groups
+    - 11 persons (4 staff, 6 students, 1 admin)
+    - 10 user accounts across all four roles
+    - 3 buildings and 10 rooms
+    - 15 inventory items
+    - 15 furniture reports and history entries
+    - 6 reservations and 15 loan records
+  </Step>
+
+  <Step title="Create login stored procedure">
+    Installs `sp_login_usuario`, the authentication procedure used by the login module.
+
+    ```bash
+    mysql -u root -p db_gam < 02_procedimientos_Login.sql
+    ```
+  </Step>
+
+  <Step title="Create inventory stored procedures">
+    Installs the procedures and view for the general inventory module.
+
+    ```bash
+    mysql -u root -p db_gam < 03_Modulo_inventarioGeneral.sql
+    ```
+  </Step>
+
+  <Step title="Create reservations stored procedures">
+    Installs reservation CRUD procedures and supporting views.
+
+    ```bash
+    mysql -u root -p db_gam < 04_Modulo_Reservaciones.sql
+    ```
+  </Step>
+
+  <Step title="Create classrooms stored procedures">
+    Installs classroom CRUD procedures and the detailed salon view.
+
+    ```bash
+    mysql -u root -p db_gam < 05_CRUD_ModuloSalones.sql
+    ```
+  </Step>
+
+  <Step title="Create dashboard procedures and triggers">
+    Installs dashboard counter procedures, the activity log procedure, and two triggers that write to `tbl_bitacora` automatically.
+
+    ```bash
+    mysql -u root -p db_gam < 06_Sp_triggers_NewTablaBitacora_Dashboard.sql
+    ```
+  </Step>
+
+  <Step title="Create reports stored procedure">
+    Installs the report submission procedure and the recent-reports view.
+
+    ```bash
+    mysql -u root -p db_gam < 07_Modulo_Reportes.sql
+    ```
+  </Step>
+
+  <Step title="Create loans stored procedures and trigger">
+    Installs loan CRUD procedures, the loans view, and the trigger that marks inventory items as "En uso" when a loan is created.
+
+    ```bash
+    mysql -u root -p db_gam < 08_Modulo_Prestamos.sql
+    ```
+  </Step>
+</Steps>
+
+---
+
+## Verify the installation
+
+After running all scripts, confirm the database is correctly set up:
+
+```sql
+-- Check all tables exist
+USE db_gam;
+SHOW TABLES;
+
+-- Verify seed data loaded
+SELECT id_usuario, matricula, id_rol, id_estatus
+FROM tbl_usuarios
+ORDER BY id_usuario;
+```
+
+Expected output includes the 10 seed users:
+
+| id_usuario | matricula | id_rol | id_estatus |
+|---|---|---|---|
+| 1 | 2024ADM01 | Administrador | Activo |
+| 2 | 2024COR02 | Coordinador | Activo |
+| 3 | 2024ADM03 | Docente | Activo |
+| 4 | 2024COR04 | Docente | Activo |
+| 5 | admin | Administrador | Activo |
+| 6 | 2024ALU05 | Alumno | Activo |
+| ... | ... | ... | ... |
+
+```sql
+-- Verify stored procedures
+SHOW PROCEDURE STATUS WHERE Db = 'db_gam';
+
+-- Verify triggers
+SHOW TRIGGERS FROM db_gam;
+```
+
+<Tip>
+  The default admin account for initial login is matricula `admin` with password `123`. Change this immediately in a production environment.
+</Tip>

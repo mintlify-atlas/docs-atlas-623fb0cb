@@ -1,80 +1,138 @@
 ---
 title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+description: "Set up GAM (Gestor Académico para Mobiliario) from scratch on your local machine."
 ---
 
-## Get started in three steps
+This guide walks you through cloning the repository, creating the database, configuring the connection, and running the application locally.
 
-Get your documentation site running locally and make your first customization.
+<Steps>
+  <Step title="Prerequisites">
+    Ensure the following are installed before you begin:
 
-### Step 1: Set up your local environment
+    - **Java EE server** — GlassFish 6+ or Apache TomEE (the REST layer uses Jakarta EE / JAX-RS)
+    - **MySQL 8.0+** — the application connects to a local MySQL instance on port `3306`
+    - **NetBeans IDE 17+** — the project structure is organized as three NetBeans projects
+    - **MySQL Connector/J** — JDBC driver for MySQL (`mysql-connector-j-8.x.jar`)
+    - **Gson** — Google's JSON library, required by the REST layer
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+    <Note>
+      The project was developed and tested with NetBeans 17 and GlassFish 6. Other Jakarta EE-compatible servers should work but have not been verified.
+    </Note>
+  </Step>
 
-### Step 2: Deploy your changes
+  <Step title="Clone the repository">
+    ```bash
+    git clone <repository-url>
+    cd <repository-folder>
+    ```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+    After cloning you will find this top-level structure:
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+    ```
+    00_BD/
+      db_v1/              — MySQL DDL and stored-procedure scripts
+    01_Web/
+      IntegradoraII_Web/      — JAX-RS REST endpoints + HTML/JS frontend
+      IntegradoraWeb_core/    — Controllers and DB connection
+      IntegradoraWeb_model/   — Java POJO model classes
+    ```
+  </Step>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+  <Step title="Import the NetBeans projects">
+    The backend is split into three interdependent NetBeans projects. Import them in this order so that dependencies resolve correctly.
 
-### Step 3: Go live
+    1. Open NetBeans and go to **File → Open Project**.
+    2. Navigate to `01_Web/` and open **IntegradoraWeb_model** first.
+    3. Open **IntegradoraWeb_core** next (it depends on the model project).
+    4. Open **IntegradoraII_Web** last (it depends on both core and model).
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+    <Tip>
+      In the Projects panel, right-click **IntegradoraII_Web → Properties → Libraries** and confirm that `IntegradoraWeb_core` and `IntegradoraWeb_model` appear as project dependencies.
+    </Tip>
+  </Step>
 
-## Next steps
+  <Step title="Create the database">
+    Run the SQL scripts in `00_BD/db_v1/` **in numerical order**. Each script builds on the previous one.
 
-Now that you have your docs running, explore these key features:
+    ```bash
+    mysql -u root -p < 00_BD/db_v1/00_db_gam_v1.sql
+    mysql -u root -p db_gam < 00_BD/db_v1/01_db_gam_resgistros_v1.sql
+    mysql -u root -p db_gam < 00_BD/db_v1/02_procedimientos_Login.sql
+    mysql -u root -p db_gam < 00_BD/db_v1/03_Modulo_inventarioGeneral.sql
+    mysql -u root -p db_gam < 00_BD/db_v1/04_Modulo_Reservaciones.sql
+    mysql -u root -p db_gam < 00_BD/db_v1/05_CRUD_ModuloSalones.sql
+    mysql -u root -p db_gam < 00_BD/db_v1/06_Sp_triggers_NewTablaBitacora_Dashboard.sql
+    mysql -u root -p db_gam < 00_BD/db_v1/07_Modulo_Reportes.sql
+    mysql -u root -p db_gam < 00_BD/db_v1/08_Modulo_Prestamos.sql
+    ```
 
-<CardGroup cols={2}>
+    Script `00_db_gam_v1.sql` creates the `db_gam` database and all tables. The remaining scripts add seed data and stored procedures for each module.
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
+    <Warning>
+      `00_db_gam_v1.sql` executes `DROP DATABASE IF EXISTS db_gam` at the top. Running it on an existing installation will erase all data.
+    </Warning>
+  </Step>
 
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
+  <Step title="Configure the database connection">
+    The connection settings live in a single file:
 
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
+    ```
+    01_Web/IntegradoraWeb_core/src/org/utl/dsm/integradoraweb/db/ConexionMySQL.java
+    ```
 
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
+    ```java ConexionMySQL.java
+    String user     = "root";
+    String password = "Melapelas2";
+    String url      = "jdbc:mysql://localhost:3306/db_gam"
+                    + "?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    ```
 
-</CardGroup>
+    Update `user` and `password` to match your local MySQL credentials before building.
 
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+    <Warning>
+      Do not commit real credentials to source control. Consider externalizing connection details to a JNDI data source or environment variables before deploying to any shared environment.
+    </Warning>
+  </Step>
+
+  <Step title="Deploy to the local server">
+    1. In NetBeans, right-click the **IntegradoraII_Web** project.
+    2. Select **Clean and Build** to compile all three projects and produce a `.war` file.
+    3. Select **Run** (or **Deploy**) to deploy the WAR to your configured GlassFish/TomEE instance.
+
+    NetBeans will deploy the application at:
+
+    ```
+    http://localhost:8080/IntegradoraII_Web/
+    ```
+
+    The REST API base path is:
+
+    ```
+    http://localhost:8080/IntegradoraII_Web/api/
+    ```
+
+    <Tip>
+      Verify the deployment by hitting `http://localhost:8080/IntegradoraII_Web/api/usuario/getAll` in a browser. A JSON array (possibly empty) confirms the REST layer is up.
+    </Tip>
+  </Step>
+
+  <Step title="Access the application">
+    Open the login page in your browser:
+
+    ```
+    http://localhost:8080/IntegradoraII_Web/index.html
+    ```
+
+    Enter a **matricula** (student/staff ID) and **contraseña** (password). Credentials are authenticated against the `db_gam` database via the `sp_login_usuario` stored procedure.
+
+    On successful login the application stores the session in `localStorage` and redirects to:
+
+    ```
+    http://localhost:8080/IntegradoraII_Web/administrador/dashboard.html
+    ```
+
+    <Note>
+      Default credentials depend on the seed data loaded by `01_db_gam_resgistros_v1.sql`. Check that script for the initial user records inserted into `tbl_usuarios`.
+    </Note>
+  </Step>
+</Steps>

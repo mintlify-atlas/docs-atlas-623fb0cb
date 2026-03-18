@@ -1,0 +1,84 @@
+---
+title: "Classroom reservations"
+description: "Book and manage classroom and lab space reservations within the university."
+---
+
+The reservations module allows users to book classrooms (salones) for specific dates and times. Administrators can approve, reject, or finalize reservations from the admin panel.
+
+## Reservation lifecycle
+
+```
+Pendiente → Activo → Finalizado
+          → Rechazado
+          → Eliminado
+```
+
+| Status | Description |
+|---|---|
+| `Pendiente` | Reservation submitted, awaiting review |
+| `Activo` | Reservation approved and confirmed |
+| `Rechazado` | Reservation denied by administrator |
+| `Finalizado` | Reservation completed |
+| `Eliminado` | Logically deleted |
+
+## How it works
+
+<Steps>
+  <Step title="View all reservations">
+    Open **Reservaciones** from the sidebar. The table shows all reservations with the user's matricula, classroom name, building, date/time, and current status.
+  </Step>
+  <Step title="Create a reservation">
+    Click **Nueva Reservación**. Select an available classroom from the dropdown (populated via `GET /api/reservacion/getSalones`), set the date and time. Submit to call `POST /api/reservacion/insertar`.
+  </Step>
+  <Step title="Update status">
+    Administrators can edit a reservation to change its status (e.g., from `Pendiente` to `Activo` or `Rechazado`). This calls `POST /api/reservacion/actualizar`.
+  </Step>
+  <Step title="Delete a reservation">
+    Pass the `idReserva` to `POST /api/reservacion/eliminar` to remove the reservation.
+  </Step>
+</Steps>
+
+<Warning>
+The reservation insert and update endpoints use `application/x-www-form-urlencoded` encoding, not JSON. The reservation data is sent as a form parameter named `reservacion` containing a JSON string.
+</Warning>
+
+## Data model
+
+```java Reservacion.java
+public class Reservacion {
+    private int    idReserva;        // Primary key
+    private int    idUsuario;        // User who made the reservation
+    private int    idSalon;          // Classroom being reserved
+    private String fechaHora;        // Date and time of the reservation
+    private String estatus;          // Status ENUM
+    // Denormalized display fields:
+    private String matricula;        // User's enrollment number
+    private String nombreSalon;      // Classroom name
+    private String nombreEdificio;   // Building name
+}
+```
+
+## Fields reference
+
+| Field | Type | Description |
+|---|---|---|
+| `idReserva` | int | Unique reservation ID |
+| `idUsuario` | int | ID of the user making the reservation |
+| `idSalon` | int | ID of the classroom being reserved |
+| `fechaHora` | String | ISO datetime of the reservation |
+| `estatus` | String | See lifecycle above |
+| `matricula` | String | User's matricula (display only) |
+| `nombreSalon` | String | Classroom name (display only) |
+| `nombreEdificio` | String | Building name (display only) |
+
+## API endpoints
+
+See the [Reservations API reference](/api/reservations) for full endpoint documentation.
+
+| Method | Endpoint | Content-Type | Purpose |
+|---|---|---|---|
+| GET | `/api/reservacion/getAll` | — | List all reservations |
+| GET | `/api/reservacion/getSalones` | — | List available classrooms |
+| POST | `/api/reservacion/insertar` | form-urlencoded | Create a reservation |
+| POST | `/api/reservacion/actualizar` | form-urlencoded | Update a reservation |
+| POST | `/api/reservacion/eliminar` | form-urlencoded | Delete a reservation |

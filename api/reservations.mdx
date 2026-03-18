@@ -1,0 +1,216 @@
+---
+title: "Reservations API"
+description: "Manage classroom reservations. These endpoints use application/x-www-form-urlencoded request bodies, not JSON."
+---
+
+<Warning>
+  All write endpoints on this resource (`insertar`, `actualizar`, `eliminar`) consume **`application/x-www-form-urlencoded`** form parameters, not a JSON body. The reservation data is passed as a URL-encoded JSON string in the `reservacion` form field.
+</Warning>
+
+## Reservacion object
+
+<ResponseField name="idReserva" type="integer">
+  Primary key of the reservation.
+</ResponseField>
+
+<ResponseField name="idUsuario" type="integer">
+  ID of the user who owns the reservation.
+</ResponseField>
+
+<ResponseField name="idSalon" type="integer">
+  ID of the classroom being reserved.
+</ResponseField>
+
+<ResponseField name="fechaHora" type="string">
+  Date and time of the reservation (e.g. `2026-03-20 08:00:00`).
+</ResponseField>
+
+<ResponseField name="estatus" type="string">
+  Reservation status (e.g. `Activa`, `Cancelada`, `Completada`).
+</ResponseField>
+
+<ResponseField name="matricula" type="string">
+  Matriculation number of the reserving user (read-only, joined).
+</ResponseField>
+
+<ResponseField name="nombreSalon" type="string">
+  Classroom name (read-only, joined).
+</ResponseField>
+
+<ResponseField name="nombreEdificio" type="string">
+  Building name (read-only, joined).
+</ResponseField>
+
+---
+
+## GET /api/reservacion/getAll
+
+Returns all reservation records with joined classroom and building information.
+
+### Request
+
+```
+GET /api/reservacion/getAll
+```
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/reservacion/getAll
+```
+
+### Response — 200 OK
+
+```json
+[
+  {
+    "idReserva": 1,
+    "idUsuario": 3,
+    "idSalon": 5,
+    "fechaHora": "2026-03-20 08:00:00",
+    "estatus": "Activa",
+    "matricula": "210045",
+    "nombreSalon": "A-201",
+    "nombreEdificio": "Edificio A"
+  }
+]
+```
+
+---
+
+## GET /api/reservacion/getSalones
+
+Returns all classrooms available for reservation selection.
+
+### Request
+
+```
+GET /api/reservacion/getSalones
+```
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/reservacion/getSalones
+```
+
+### Response — 200 OK
+
+JSON array of `Salones` objects. See the [Classrooms API](/api/classrooms) for field descriptions.
+
+**500 Internal Server Error**
+```json
+{ "error": "<detail>" }
+```
+
+---
+
+## POST /api/reservacion/insertar
+
+Creates a new reservation. The body must be sent as a URL-encoded form with a single `reservacion` field containing a JSON string.
+
+### Request
+
+```
+POST /api/reservacion/insertar
+Content-Type: application/x-www-form-urlencoded
+```
+
+<ParamField body="reservacion" type="string" required>
+  A URL-encoded JSON string representing the `Reservacion` object.
+  Required fields inside the JSON: `idUsuario`, `idSalon`, `fechaHora`, `estatus`.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/reservacion/insertar \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode 'reservacion={"idUsuario":3,"idSalon":5,"fechaHora":"2026-03-25 09:00:00","estatus":"Activa"}'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "result": "OK" }
+```
+
+**200 OK** (on error — this endpoint returns HTTP 200 even for failures):
+```json
+{ "error": "<detail>" }
+```
+
+---
+
+## POST /api/reservacion/actualizar
+
+Updates an existing reservation. The full `Reservacion` object (including `idReserva`) must be sent as a URL-encoded JSON string.
+
+### Request
+
+```
+POST /api/reservacion/actualizar
+Content-Type: application/x-www-form-urlencoded
+```
+
+<ParamField body="reservacion" type="string" required>
+  URL-encoded JSON string of the `Reservacion` object to update. Must include `idReserva`.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/reservacion/actualizar \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode 'reservacion={"idReserva":1,"idUsuario":3,"idSalon":5,"fechaHora":"2026-03-25 10:00:00","estatus":"Cancelada"}'
+```
+
+### Responses
+
+**200 OK** — when a row was updated:
+```json
+{ "result": "OK" }
+```
+
+**200 OK** — when no matching ID was found:
+```json
+{ "error": "No se encontró el ID 1" }
+```
+
+---
+
+## POST /api/reservacion/eliminar
+
+Deletes a reservation by its ID.
+
+### Request
+
+```
+POST /api/reservacion/eliminar
+Content-Type: application/x-www-form-urlencoded
+```
+
+<ParamField body="idReserva" type="integer" required>
+  The primary key of the reservation to delete.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/reservacion/eliminar \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d 'idReserva=1'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "result": "OK" }
+```
+
+**200 OK** (on error):
+```json
+{ "error": "<detail>" }
+```

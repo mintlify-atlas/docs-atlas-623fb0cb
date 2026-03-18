@@ -1,0 +1,386 @@
+---
+title: "Inventory API"
+description: "Manage furniture inventory records. Supports listing, filtering by name, creating, updating, and deleting inventory items, plus lookups for buildings and classrooms."
+---
+
+## Inventory object
+
+<ResponseField name="id_inventario" type="integer">
+  Primary key of the inventory record.
+</ResponseField>
+
+<ResponseField name="nombre" type="string">
+  Display name / type of the furniture item (e.g. `Silla`, `Mesa`).
+</ResponseField>
+
+<ResponseField name="id_salon" type="integer">
+  ID of the classroom where the item is located.
+</ResponseField>
+
+<ResponseField name="id_mobiliario" type="string">
+  Unique furniture code / identifier string for the individual piece.
+</ResponseField>
+
+<ResponseField name="id_edificio" type="integer">
+  ID of the building that contains this inventory record.
+</ResponseField>
+
+<ResponseField name="id_ubicacion" type="string">
+  Location code within the building.
+</ResponseField>
+
+<ResponseField name="id_tipo_mobi" type="string">
+  Furniture type code (e.g. `Silla`, `Mesa`, `Estante`).
+</ResponseField>
+
+<ResponseField name="id_categoria_mobi" type="string">
+  Furniture category code.
+</ResponseField>
+
+<ResponseField name="id_estatus" type="string">
+  Lifecycle status of the record.
+</ResponseField>
+
+<ResponseField name="id_estatus_actual" type="string">
+  Current physical condition status (e.g. `Bueno`, `Dañado`, `En reparación`).
+</ResponseField>
+
+<ResponseField name="observaciones" type="string">
+  Free-text observations or notes about the item.
+</ResponseField>
+
+<ResponseField name="material" type="string">
+  Primary material of the furniture (read-only, joined from catalogue).
+</ResponseField>
+
+<ResponseField name="categoria" type="string">
+  Category label (read-only, joined from catalogue).
+</ResponseField>
+
+<ResponseField name="estatus" type="string">
+  Human-readable status label (read-only, joined).
+</ResponseField>
+
+<ResponseField name="nombreSalon" type="string">
+  Classroom name (read-only, joined).
+</ResponseField>
+
+<ResponseField name="nombreEdificio" type="string">
+  Building name (read-only, joined).
+</ResponseField>
+
+<ResponseField name="ubicacion" type="string">
+  Location description (read-only, joined).
+</ResponseField>
+
+<ResponseField name="capacidad" type="integer">
+  Classroom capacity associated with this item (read-only, joined).
+</ResponseField>
+
+<ResponseField name="total" type="integer">
+  Total units of this furniture type in the location.
+</ResponseField>
+
+<ResponseField name="disponibles" type="integer">
+  Units currently available (not on loan or in repair).
+</ResponseField>
+
+<ResponseField name="uso" type="integer">
+  Units currently in use.
+</ResponseField>
+
+<ResponseField name="pct_disponibles" type="number">
+  Percentage of units that are available (`disponibles / total * 100`).
+</ResponseField>
+
+---
+
+## GET /api/inventario/getAll
+
+Returns all inventory records with joined building, classroom, and status information.
+
+### Request
+
+```
+GET /api/inventario/getAll
+```
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/inventario/getAll
+```
+
+### Response — 200 OK
+
+JSON array of `Inventario` objects.
+
+```json
+[
+  {
+    "id_inventario": 1,
+    "nombre": "Silla",
+    "id_salon": 3,
+    "id_mobiliario": "MOB-001",
+    "id_edificio": 1,
+    "id_estatus_actual": "Bueno",
+    "nombreSalon": "A-101",
+    "nombreEdificio": "Edificio A",
+    "total": 30,
+    "disponibles": 28,
+    "uso": 2,
+    "pct_disponibles": 93.33
+  }
+]
+```
+
+---
+
+## GET /api/inventario/getByName
+
+Filters inventory records by furniture type name.
+
+### Request
+
+```
+GET /api/inventario/getByName?nombre={nombre}
+```
+
+<ParamField query="nombre" type="string" required>
+  The furniture type name to search for (e.g. `Silla`, `Mesa`).
+</ParamField>
+
+### curl example
+
+```bash
+curl "http://localhost:8080/IntegradoraII_Web/api/inventario/getByName?nombre=Silla"
+```
+
+### Responses
+
+**200 OK** — array of matching `Inventario` objects.
+
+**400 Bad Request** — if `nombre` is missing or blank:
+
+```json
+{ "error": "El nombre del material es requerido" }
+```
+
+---
+
+## POST /api/inventario/save
+
+Creates a new inventory record by calling a stored procedure. The salon must belong to the specified building, otherwise the SP raises an error.
+
+### Request
+
+```
+POST /api/inventario/save
+Content-Type: application/json
+```
+
+#### Body — Inventario object (write fields)
+
+<ParamField body="id_salon" type="integer" required>
+  ID of the classroom where the item will be placed.
+</ParamField>
+
+<ParamField body="id_mobiliario" type="string" required>
+  Unique furniture code for this item.
+</ParamField>
+
+<ParamField body="id_edificio" type="integer" required>
+  ID of the building. Must match the building that owns `id_salon`.
+</ParamField>
+
+<ParamField body="id_ubicacion" type="string">
+  Location code within the classroom or building.
+</ParamField>
+
+<ParamField body="id_tipo_mobi" type="string" required>
+  Furniture type code.
+</ParamField>
+
+<ParamField body="id_categoria_mobi" type="string">
+  Furniture category code.
+</ParamField>
+
+<ParamField body="id_estatus" type="string">
+  Lifecycle status code.
+</ParamField>
+
+<ParamField body="id_estatus_actual" type="string">
+  Physical condition code.
+</ParamField>
+
+<ParamField body="observaciones" type="string">
+  Free-text notes about the item.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/inventario/save \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id_salon": 3,
+    "id_mobiliario": "MOB-050",
+    "id_edificio": 1,
+    "id_tipo_mobi": "Silla",
+    "id_estatus_actual": "Bueno"
+  }'
+```
+
+### Responses
+
+**201 Created**
+```json
+{ "result": "Registro de inventario exitoso" }
+```
+
+**400 Bad Request** — stored procedure validation failure:
+```json
+{ "error": "Error en base de datos: <SP message>" }
+```
+
+**500 Internal Server Error**:
+```json
+{ "error": "Error interno: <detail>" }
+```
+
+---
+
+## POST /api/inventario/update
+
+Updates an existing inventory record.
+
+### Request
+
+```
+POST /api/inventario/update
+Content-Type: application/json
+```
+
+Send the full `Inventario` object including `id_inventario` and any fields to update.
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/inventario/update \
+  -H "Content-Type: application/json" \
+  -d '{
+    "id_inventario": 1,
+    "id_estatus_actual": "Dañado",
+    "observaciones": "Respaldo roto"
+  }'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "result": "OK" }
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "<exception detail>" }
+```
+
+---
+
+## POST /api/inventario/delete
+
+Deletes (or soft-deletes) an inventory record by its ID.
+
+### Request
+
+```
+POST /api/inventario/delete
+Content-Type: application/json
+```
+
+<ParamField body="id_inventario" type="integer" required>
+  Primary key of the inventory record to delete.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/inventario/delete \
+  -H "Content-Type: application/json" \
+  -d '{"id_inventario": 1}'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "result": "OK" }
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "<detail>" }
+```
+
+---
+
+## GET /api/inventario/getEdificios
+
+Returns all buildings registered in the system. Used to populate building dropdowns in the inventory form.
+
+### Request
+
+```
+GET /api/inventario/getEdificios
+```
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/inventario/getEdificios
+```
+
+### Response — 200 OK
+
+```json
+[
+  { "id_edificio": 1, "nombre": "Edificio A" },
+  { "id_edificio": 2, "nombre": "Edificio B" }
+]
+```
+
+<ResponseField name="id_edificio" type="integer">
+  Primary key of the building.
+</ResponseField>
+
+<ResponseField name="nombre" type="string">
+  Display name of the building.
+</ResponseField>
+
+---
+
+## GET /api/inventario/getSalones
+
+Returns classrooms that belong to a specific building. Used to cascade the classroom dropdown after a building is selected.
+
+### Request
+
+```
+GET /api/inventario/getSalones?idEdificio={id}
+```
+
+<ParamField query="idEdificio" type="integer" required>
+  The building ID whose classrooms should be returned.
+</ParamField>
+
+### curl example
+
+```bash
+curl "http://localhost:8080/IntegradoraII_Web/api/inventario/getSalones?idEdificio=1"
+```
+
+### Response — 200 OK
+
+JSON array of `Salones` objects filtered to the given building. See the [Classrooms API](/api/classrooms) for the full field reference.

@@ -1,0 +1,79 @@
+---
+title: "API Overview"
+description: "Base URL, authentication model, content types, and available endpoint groups for the GAM REST API."
+---
+
+## Base URL
+
+All REST endpoints are served under the following base path:
+
+```
+http://<host>:8080/IntegradoraII_Web/api
+```
+
+The servlet mapping is defined in `web.xml` as `/api/*`, with the Jersey container scanning the `org.utl.dsm.rest` package for JAX-RS resources.
+
+## Authentication
+
+GAM uses a **session-less, credential-based** authentication model.
+
+1. The client sends `matricula` and `contrasenia` as a JSON body to `POST /api/usuario/login`.
+2. On success, the server returns a full `Usuarios` object.
+3. The frontend stores identity data (`id_usuario`, `id_rol`, `matricula`, `nombre_usuario`) in `localStorage`/`sessionStorage`.
+4. **No token or session cookie** is sent on subsequent requests — the API endpoints are publicly accessible at the network level; access control is enforced by the frontend.
+
+## Content Type
+
+| Scenario | Request `Content-Type` | Response `Content-Type` |
+|---|---|---|
+| Most endpoints | `application/json` | `application/json` |
+| Form-param endpoints (Reservations, Reports, Users/eliminar) | `application/x-www-form-urlencoded` | `application/json` |
+
+## Response Format
+
+All responses return JSON. Successful operations return the requested resource or an acknowledgement object:
+
+```json
+{ "result": "OK" }
+```
+```json
+{ "mensaje": "Operación exitosa." }
+```
+
+Errors return one of the following shapes:
+
+```json
+{ "error": "Descripción del error." }
+```
+```json
+{ "result": "error", "message": "Descripción del error." }
+```
+
+## Endpoint Groups
+
+<CardGroup cols={2}>
+  <Card title="Authentication" icon="lock" href="/api/auth">
+    Login with matricula and password. Returns the full user object.
+  </Card>
+  <Card title="Dashboard" icon="chart-bar" href="/api/dashboard">
+    Summary counts for furniture, users, weekly reports, and active reservations.
+  </Card>
+  <Card title="Inventory" icon="box" href="/api/inventory">
+    CRUD for furniture inventory records, plus building and classroom lookups.
+  </Card>
+  <Card title="Loans" icon="arrow-right-arrow-left" href="/api/loans">
+    Create, update, and delete furniture loan records.
+  </Card>
+  <Card title="Reservations" icon="calendar" href="/api/reservations">
+    Manage classroom reservations (form-encoded endpoints).
+  </Card>
+  <Card title="Reports" icon="file-lines" href="/api/reports">
+    Submit and retrieve damage/issue reports for furniture items.
+  </Card>
+  <Card title="Classrooms" icon="door-open" href="/api/classrooms">
+    CRUD for classroom (salon) records and detail views.
+  </Card>
+  <Card title="Users" icon="users" href="/api/users">
+    Manage user accounts: create, update, deactivate, and list.
+  </Card>
+</CardGroup>

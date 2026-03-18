@@ -1,0 +1,95 @@
+---
+title: "Equipment loans"
+description: "Manage the borrowing and return of furniture and equipment items."
+---
+
+The loans module (Préstamos) tracks every instance of a user borrowing an inventory item. It records who borrowed what, when it is due back, and whether it was returned, overdue, or lost.
+
+## Loan lifecycle
+
+```
+Activo → Devuelto
+       → Atrasado
+       → Extraviado
+       → Eliminado
+```
+
+| Status | Description |
+|---|---|
+| `Activo` | Item is currently on loan |
+| `Devuelto` | Item was returned on time |
+| `Atrasado` | Item was not returned by the due date |
+| `Extraviado` | Item was reported lost |
+| `Eliminado` | Loan record logically deleted |
+
+## How it works
+
+<Steps>
+  <Step title="View active loans">
+    Open **Préstamos** from the sidebar. The table shows all loan records with the borrower's name, matricula, item code, loan date, expected return date, and current status.
+  </Step>
+  <Step title="Register a new loan">
+    Click **Nuevo Préstamo**. Select the inventory item by its `id_mobiliario` code, enter the expected return date and any departure notes. Submit to call `POST /api/prestamos/insert`.
+  </Step>
+  <Step title="Update a loan">
+    When an item is returned, update the loan record with the real return date (`fecha_devolucion_real`), arrival observations, and change the status to `Devuelto`. This calls `POST /api/prestamos/update`.
+  </Step>
+  <Step title="Delete a loan record">
+    Loans can be soft-deleted with `POST /api/prestamos/delete`. Pass the `id_prestamo` in the request body.
+  </Step>
+</Steps>
+
+## Data model
+
+```java Prestamos.java
+public class Prestamos {
+    private int    id_prestamo;                // Primary key
+    private String nombre;                     // Borrower's full name
+    private String matricula;                  // Borrower's student/staff ID
+    private String id_rol;                     // Borrower's role
+    private String id_turno;                   // Shift: Matutino | Vespertino | Despresurizado
+    private String correo;                     // Borrower's email
+    private String telefono;                   // Borrower's phone
+    private String id_mobiliario;              // Asset code being loaned
+    private String fecha_salida;               // Loan start date/time
+    private String fecha_devolucion_prevista;  // Expected return date/time
+    private String fecha_devolucion_real;      // Actual return date/time (null if not returned)
+    private String estatus_prestamo;           // Status ENUM
+    private String observaciones_salida;       // Notes at checkout
+    private String observaciones_entrada;      // Notes at return
+}
+```
+
+## Fields reference
+
+| Field | Type | Description |
+|---|---|---|
+| `id_prestamo` | int | Unique loan ID |
+| `nombre` | String | Borrower's name |
+| `matricula` | String | Borrower's enrollment number |
+| `id_rol` | String | Role: Administrador, Coordinador, Docente, Alumno |
+| `id_turno` | String | Shift: Matutino, Vespertino, Despresurizado |
+| `correo` | String | Borrower's email address |
+| `telefono` | String | Borrower's phone number |
+| `id_mobiliario` | String | Furniture/equipment asset code |
+| `fecha_salida` | String | ISO datetime — loan start |
+| `fecha_devolucion_prevista` | String | ISO datetime — expected return |
+| `fecha_devolucion_real` | String | ISO datetime — actual return (nullable) |
+| `estatus_prestamo` | String | See loan lifecycle above |
+| `observaciones_salida` | String | Notes recorded at checkout |
+| `observaciones_entrada` | String | Notes recorded at return |
+
+<Note>
+When a loan is created, a trigger on `tbl_prestamos_mobiliario` automatically logs the event to `tbl_bitacora`, which appears in the dashboard activity feed.
+</Note>
+
+## API endpoints
+
+See the [Loans API reference](/api/loans) for full endpoint documentation.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/prestamos/getAll` | List all loan records |
+| POST | `/api/prestamos/insert` | Create a new loan |
+| POST | `/api/prestamos/update` | Update loan (e.g., mark as returned) |
+| POST | `/api/prestamos/delete` | Soft-delete a loan record |

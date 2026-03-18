@@ -1,0 +1,101 @@
+---
+title: "Maintenance reports"
+description: "File, track, and resolve maintenance reports for furniture and equipment damage."
+---
+
+The reports module (Reportes) lets users submit damage or maintenance reports for inventory items. Administrators track each report through a resolution lifecycle, and every status change is recorded in a history log.
+
+## Report types
+
+Each report is classified by type (`tipo_dano` / `id_tipo_reporte`):
+
+| Type | Description |
+|---|---|
+| `Daño por uso (Desgaste)` | Wear and tear from normal use |
+| `Rotura / Fractura` | Physical breakage |
+| `Vandalismo (Rayones/Grafiti)` | Vandalism damage |
+| `Mobiliario Faltante` | Missing item |
+| `Mobiliario Excedente` | Surplus/unexpected item |
+
+## Priority levels
+
+Reports are assigned a priority (`prioridad`):
+
+| Priority | Description |
+|---|---|
+| `Baja` | Low — non-urgent, schedule at convenience |
+| `Media` | Medium — should be addressed soon |
+| `Alta` | High — needs prompt attention |
+| `Critica` | Critical — immediate action required |
+
+## Report lifecycle
+
+```
+Pendiente → En Revisión → En Reparación → Solucionado
+                                         → Rechazado
+                                         → Baja Definitiva
+```
+
+| Status | Description |
+|---|---|
+| `Pendiente` | Report submitted, not yet reviewed |
+| `En Revisión` | Report is being assessed |
+| `En Reparación` | Item is being repaired |
+| `Solucionado` | Issue resolved |
+| `Rechazado` | Report rejected (e.g., not a valid issue) |
+| `Baja Definitiva` | Item permanently decommissioned |
+
+## How it works
+
+<Steps>
+  <Step title="View all reports">
+    Open **Reportes** from the sidebar. The table shows all reports with the submitter's matricula, item code, classroom, damage type, priority, date, and current status.
+  </Step>
+  <Step title="File a new report">
+    Click **Nuevo Reporte**. Select the inventory item by its code, choose the damage type, set priority, and write a description. The report is created with status `Pendiente`.
+  </Step>
+  <Step title="Update report status">
+    Administrators change the report status as it progresses through the resolution workflow. Each status change is logged to `tbl_historial_reporte`.
+  </Step>
+</Steps>
+
+## Audit history
+
+Every status change on a report is recorded in `tbl_historial_reporte`:
+
+| Field | Description |
+|---|---|
+| `id_reporte` | Report that was updated |
+| `id_usuario` | User who made the change |
+| `id_estatus_reporte_ant` | Previous status |
+| `id_estatus_reporte_new` | New status |
+| `comentario` | Optional comment about the change |
+| `fecha` | Timestamp of the change |
+
+## Data model
+
+```java Reporte.java
+public class Reporte {
+    private int    id_reporte;      // Primary key
+    private String matricula;       // Reporter's enrollment number
+    private String codigo_mueble;   // Asset code being reported
+    private String tipo_material;   // Material/furniture type
+    private String nombre_salon;    // Classroom name
+    private String tipo_dano;       // Damage type ENUM
+    private String descripcion;     // Free-text description of the issue
+    private String prioridad;       // Priority level ENUM
+    private String fecha_reporte;   // Timestamp of report creation
+    private String estatus;         // Current status ENUM
+}
+```
+
+## API endpoints
+
+See the [Reports API reference](/api/reports) for full endpoint documentation.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/reportes/getAll` | List all maintenance reports |
+| POST | `/api/reportes/insert` | File a new report |
+| POST | `/api/reportes/update` | Update report status |
+| POST | `/api/reportes/delete` | Delete a report |

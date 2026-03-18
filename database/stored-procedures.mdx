@@ -1,0 +1,422 @@
+---
+title: "Stored procedures"
+description: "Reference for all MySQL stored procedures, views, and triggers in db_gam, grouped by module."
+---
+
+All business logic that touches the database is encapsulated in stored procedures. Each module's script installs its own set of procedures, views, and — where needed — triggers.
+
+<Note>
+  Procedures use logical deletion: records are never physically removed. Status columns are set to `Eliminado` instead.
+</Note>
+
+---
+
+## Login
+
+<AccordionGroup>
+  <Accordion title="sp_login_usuario">
+    **File:** `02_procedimientos_Login.sql`
+
+    Authenticates a user against the `tbl_usuarios` table using SHA-256 password hashing.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_matricula` | VARCHAR(50) | User's login ID (matricula) |
+    | `p_password` | VARCHAR(255) | Plain-text password (hashed internally) |
+
+    **Behavior**
+    - Looks up an active user (`id_estatus = 'Activo'`) matching the given matricula.
+    - Compares `SHA2(p_password, 256)` against the stored hash.
+    - On success: returns `success = 1` plus `id_usuario`, `matricula`, `id_rol`, `id_turno`, and the user's full name.
+    - On failure: returns `success = 0` with a descriptive message (`'Usuario no encontrado o inactivo'` or `'Contraseña incorrecta'`).
+
+    ```sql
+    CALL sp_login_usuario('admin', '123');
+    ```
+  </Accordion>
+</AccordionGroup>
+
+---
+
+## Inventory
+
+**File:** `03_Modulo_inventarioGeneral.sql`
+
+<AccordionGroup>
+  <Accordion title="sp_getDetalleInventarioPorTipo">
+    Returns the full detail of all active inventory items of a given furniture type, joined with room and building information.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_tipo_mobi` | VARCHAR(50) | Furniture type to filter by (e.g. `'Silla'`, `'Cañon'`) |
+
+    **Returns:** `id_inventario`, `id_mobiliario`, `id_tipo_mobi`, `id_categoria_mobi`, `observaciones`, `id_estatus_actual`, `nombre_salon`, `capacidad_personas`, `nombre_edificio`, `ubicacion`.
+
+    ```sql
+    CALL sp_getDetalleInventarioPorTipo('Silla');
+    ```
+  </Accordion>
+
+  <Accordion title="sp_registrar_inventario">
+    Registers a new furniture or equipment item with duplicate and room-building integrity checks.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_salon` | INT | Classroom the item belongs to |
+    | `p_id_mobiliario` | VARCHAR(10) | Unique item code (e.g. `MOB016`) |
+    | `p_id_edificio` | INT | Building the item belongs to |
+    | `p_id_ubicacion` | ENUM | `'Edificio'` or `'Administracion'` |
+    | `p_id_tipo_mobi` | ENUM | Item type (`'Silla'`, `'Mesa'`, `'Pizarron'`, `'Ventana'`, `'Cañon'`, `'Pantalla'`, `'Extension'`, `'HDMI'`, `'Proyector'`) |
+    | `p_id_categoria_mobi` | ENUM | Category (`'Tecnología'`, `'Cables'`, `'Eléctrico'`, `'Papelería'`) |
+    | `p_id_estatus` | ENUM | `'Activo'`, `'Inactivo'`, or `'Eliminado'` |
+    | `p_id_estatus_actual` | ENUM | `'Disponible'` or `'En uso'` |
+    | `p_observaciones` | TEXT | Free-text notes |
+
+    **Behavior:** Raises `SQLSTATE '45000'` if the `id_mobiliario` already exists, or if the classroom does not belong to the given building.
+
+    ```sql
+    CALL sp_registrar_inventario(1, 'MOB016', 1, 'Edificio', 'Silla', 'Papelería', 'Activo', 'Disponible', 'Nueva silla de aula');
+    ```
+  </Accordion>
+
+  <Accordion title="sp_actualizar_Inventario">
+    Updates the current availability status of an inventory item.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_inventario` | INT | Inventory item ID |
+    | `p_estatus_actual` | VARCHAR(20) | New status: `'Disponible'` or `'En uso'` |
+
+    ```sql
+    CALL sp_actualizar_Inventario(3, 'Disponible');
+    ```
+  </Accordion>
+
+  <Accordion title="sp_eliminar_Inventario">
+    Logically deletes an inventory item by setting `id_estatus = 'Eliminado'`.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_inventario` | INT | Inventory item ID to deactivate |
+
+    ```sql
+    CALL sp_eliminar_Inventario(5);
+    ```
+  </Accordion>
+
+  <Accordion title="sp_getEdificiosActivos">
+    Returns the ID and name of all active buildings, ordered alphabetically. Used to populate building selection dropdowns.
+
+    **Parameters:** None.
+
+    ```sql
+    CALL sp_getEdificiosActivos();
+    ```
+  </Accordion>
+
+  <Accordion title="sp_getSalonesPorEdificio">
+    Returns active classrooms within a specific building. Used to populate room selection dropdowns after a building is chosen.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_edificio` | INT | Building ID to filter by |
+
+    ```sql
+    CALL sp_getSalonesPorEdificio(1);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+**View:** `view_inventario_general` — aggregates total, available, and in-use counts per furniture type and category, for active items only.
+
+---
+
+## Reservations
+
+**File:** `04_Modulo_Reservaciones.sql`
+
+<AccordionGroup>
+  <Accordion title="sp_insertar_reservacion">
+    Creates a new classroom reservation.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_usuario` | INT | User making the reservation |
+    | `p_id_salon` | INT | Classroom being reserved |
+    | `p_fecha_hora` | DATETIME | Requested date and time |
+    | `p_estatus` | VARCHAR(20) | Initial status (typically `'Pendiente'`) |
+
+    ```sql
+    CALL sp_insertar_reservacion(3, 2, '2026-04-01 10:00:00', 'Pendiente');
+    ```
+  </Accordion>
+
+  <Accordion title="sp_actualizar_reservacion">
+    Updates all fields of an existing reservation, including changing its status (e.g. approving or rejecting it).
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_reserva` | INT | Reservation ID to update |
+    | `p_id_usuario` | INT | User associated with the reservation |
+    | `p_id_salon` | INT | Classroom |
+    | `p_fecha_hora` | DATETIME | Updated date and time |
+    | `p_estatus` | VARCHAR(20) | New status (`'Activo'`, `'Rechazado'`, `'Finalizado'`, etc.) |
+
+    ```sql
+    CALL sp_actualizar_reservacion(1, 1, 1, '2026-04-01 10:00:00', 'Activo');
+    ```
+  </Accordion>
+
+  <Accordion title="sp_eliminar_reservacion">
+    Logically deletes a reservation by setting `estatus = 'Eliminado'`.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_reserva` | INT | Reservation ID to remove |
+
+    ```sql
+    CALL sp_eliminar_reservacion(3);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+**Views:**
+- `v_salones_edificios` — active classrooms joined with their building name.
+- `v_reservaciones_detalle` — reservations joined with user matricula, classroom name, and building name; excludes eliminated records.
+
+---
+
+## Classrooms
+
+**File:** `05_CRUD_ModuloSalones.sql`
+
+<AccordionGroup>
+  <Accordion title="sp_insertar_salon">
+    Inserts a new classroom within a transaction, with validation for building existence and duplicate name detection. On success, also increments `tbl_edificios.total_salones`.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_edificio` | INT | Building the classroom belongs to |
+    | `p_tipo_salon` | VARCHAR(20) | `'Salon'`, `'Laboratorio'`, or `'Sala'` |
+    | `p_nombre` | VARCHAR(50) | Unique classroom name |
+    | `p_capacidad_personas` | INT | Maximum occupancy |
+    | `p_estatus` | VARCHAR(20) | `'Activo'`, `'Inactivo'`, or `'Eliminado'` |
+
+    **Returns:** A `mensaje` and the new `id_salon` on success, or an error message with `id_salon = 0` on failure.
+
+    ```sql
+    CALL sp_insertar_salon(1, 'Salon', 'Aula D-101', 35, 'Activo');
+    ```
+  </Accordion>
+
+  <Accordion title="sp_actualizar_salon">
+    Updates a classroom's building, type, name, capacity, and status within a transaction. Validates that the classroom exists, the building is active, and the new name is not already taken by another room.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_salon` | INT | Classroom ID to update |
+    | `p_id_edificio` | INT | New building assignment |
+    | `p_tipo_salon` | VARCHAR(20) | New type |
+    | `p_nombre` | VARCHAR(50) | New name |
+    | `p_capacidad_personas` | INT | New capacity |
+    | `p_estatus` | VARCHAR(20) | New status |
+
+    ```sql
+    CALL sp_actualizar_salon(1, 1, 'Laboratorio', 'Lab D-101', 25, 'Activo');
+    ```
+  </Accordion>
+
+  <Accordion title="sp_eliminar_salon">
+    Logically deletes a classroom by setting `id_estatus = 'Eliminado'`. Returns an error if the classroom does not exist or is already eliminated.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_salon` | INT | Classroom ID to eliminate |
+
+    ```sql
+    CALL sp_eliminar_salon(10);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+**Views:**
+- `view_salones_tabla` — flat list of all classrooms joined with their building name, ordered by ID.
+- `view_detalle_salon_completo` — full classroom detail including building, academic division, and furniture counts (available vs. in use) grouped by furniture type.
+
+---
+
+## Reports
+
+**File:** `07_Modulo_Reportes.sql`
+
+<AccordionGroup>
+  <Accordion title="sp_insertar_reporte_mobiliario">
+    Inserts a new furniture damage or missing-item report. Always creates a new row (no upsert), so the full report history is preserved.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_usuario` | INT | User filing the report |
+    | `p_id_inventario` | INT | Inventory item being reported |
+    | `p_id_tipo_reporte` | VARCHAR(100) | Report type (e.g. `'Rotura / Fractura'`, `'Mobiliario Faltante'`) |
+    | `p_descripcion` | TEXT | Detailed description of the issue |
+    | `p_id_prioridad` | VARCHAR(20) | `'Baja'`, `'Media'`, `'Alta'`, or `'Critica'` |
+    | `p_id_estatus_reporte` | VARCHAR(50) | Initial status (typically `'Pendiente'`) |
+
+    ```sql
+    CALL sp_insertar_reporte_mobiliario(5, 3, 'Rotura / Fractura', 'Pata de mesa rota', 'Alta', 'Pendiente');
+    ```
+  </Accordion>
+</AccordionGroup>
+
+**View:** `view_reportes_recientes` — shows the most recent report per inventory item, joined with user matricula, furniture code and type, and classroom name. Ordered by `fecha_reporte DESC`.
+
+---
+
+## Loans
+
+**File:** `08_Modulo_Prestamos.sql`
+
+<AccordionGroup>
+  <Accordion title="sp_insertar_prestamo">
+    Creates a new furniture loan record, resolving user and inventory item by their human-readable identifiers (matricula and furniture code) rather than internal IDs.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_matricula` | VARCHAR(25) | Borrower's matricula |
+    | `p_id_mobiliario_text` | VARCHAR(25) | Furniture code (e.g. `'MOB005'`) |
+    | `p_fecha_prevista` | DATETIME | Expected return date and time |
+    | `p_obs_salida` | TEXT | Condition notes at checkout |
+
+    **Behavior:** Raises `SQLSTATE '45000'` if either the user or the inventory item cannot be found.
+
+    ```sql
+    CALL sp_insertar_prestamo('2024ALU05', 'MOB005', '2026-04-02 17:00:00', 'Cañón portátil, en buen estado');
+    ```
+  </Accordion>
+
+  <Accordion title="sp_actualizar_estatus_prestamo">
+    Updates the status of a loan record. When the new status is `'Devuelto'`, automatically sets `fecha_devolucion_real` to the current timestamp.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_prestamo` | INT | Loan ID to update |
+    | `p_nuevo_estatus` | ENUM | `'Activo'`, `'Devuelto'`, `'Atrasado'`, `'Extraviado'`, or `'Eliminado'` |
+    | `p_observaciones_entrada` | TEXT | Return condition notes |
+
+    **Returns:** A confirmation message with the updated `id_prestamo`.
+
+    ```sql
+    CALL sp_actualizar_estatus_prestamo(3, 'Devuelto', 'Regresó en buen estado');
+    ```
+  </Accordion>
+
+  <Accordion title="sp_eliminar_Prestamo">
+    Logically deletes a loan by setting `estatus_prestamo = 'Eliminado'`.
+
+    **Parameters**
+
+    | Parameter | Type | Description |
+    |---|---|---|
+    | `p_id_prestamo` | INT | Loan record ID to eliminate |
+
+    ```sql
+    CALL sp_eliminar_Prestamo(15);
+    ```
+  </Accordion>
+</AccordionGroup>
+
+**View:** `view_prestamos_inventario` — full loan detail joined with user role, matricula, shift, full name, email, phone, and furniture code. Excludes eliminated records.
+
+**Trigger:** `tg_actualizar_inventario_salida` — fires `AFTER INSERT` on `tbl_prestamos_mobiliario` and sets the corresponding inventory item's `id_estatus_actual` to `'En Uso'` automatically.
+
+---
+
+## Dashboard
+
+**File:** `06_Sp_triggers_NewTablaBitacora_Dashboard.sql`
+
+<AccordionGroup>
+  <Accordion title="spTotalInventario">
+    Returns the total count of all inventory items (regardless of status).
+
+    **Parameters:** None.
+
+    ```sql
+    CALL spTotalInventario();
+    ```
+  </Accordion>
+
+  <Accordion title="spTotalUsuarios">
+    Returns the total count of all user accounts.
+
+    **Parameters:** None.
+
+    ```sql
+    CALL spTotalUsuarios();
+    ```
+  </Accordion>
+
+  <Accordion title="spTotalReportes">
+    Returns the count of report history entries created in the last 7 days. Used to display weekly activity on the dashboard.
+
+    **Parameters:** None.
+
+    ```sql
+    CALL spTotalReportes();
+    ```
+  </Accordion>
+
+  <Accordion title="spContarReservacionesActivas">
+    Returns the count of reservations currently with status `'Activo'`.
+
+    **Parameters:** None.
+
+    ```sql
+    CALL spContarReservacionesActivas();
+    ```
+  </Accordion>
+
+  <Accordion title="spActividadReciente">
+    Returns the 5 most recent entries from `tbl_bitacora`, ordered by `fecha_actividad DESC`. Powers the recent-activity feed on the dashboard.
+
+    **Parameters:** None.
+
+    ```sql
+    CALL spActividadReciente();
+    ```
+  </Accordion>
+</AccordionGroup>
+
+**Triggers:**
+- `trg_nueva_reservacion` — fires `AFTER INSERT` on `tbl_reservaciones`. Looks up the classroom name and the user's full name, then inserts a `'Nueva reservación'` entry into `tbl_bitacora`.
+- `trg_nuevo_reporte` — fires `AFTER INSERT` on `tbl_reportes_mobiliario`. Looks up the reporting user's full name and inserts a `'Nuevo reporte creado'` entry into `tbl_bitacora`, including the report type.

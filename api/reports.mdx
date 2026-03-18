@@ -1,0 +1,206 @@
+---
+title: "Reports API"
+description: "Submit, retrieve, and delete damage or issue reports for furniture items. Write endpoints use application/x-www-form-urlencoded form parameters."
+---
+
+<Warning>
+  The `insertar` and `eliminar` endpoints use **`application/x-www-form-urlencoded`** form parameters. The `getAll` and `getMateriales` endpoints are standard `GET` requests that return JSON.
+</Warning>
+
+## Reporte object
+
+<ResponseField name="id_reporte" type="integer">
+  Primary key of the damage report.
+</ResponseField>
+
+<ResponseField name="matricula" type="string">
+  Matriculation number of the user who filed the report.
+</ResponseField>
+
+<ResponseField name="codigo_mueble" type="string">
+  Furniture code (`id_mobiliario`) of the affected item.
+</ResponseField>
+
+<ResponseField name="tipo_material" type="string">
+  Material type of the affected item (e.g. `Silla`, `Mesa`).
+</ResponseField>
+
+<ResponseField name="nombre_salon" type="string">
+  Name of the classroom where the damaged item is located.
+</ResponseField>
+
+<ResponseField name="tipo_dano" type="string">
+  Category of the damage (e.g. `Rayado`, `Roto`, `Manchado`).
+</ResponseField>
+
+<ResponseField name="descripcion" type="string">
+  Free-text description of the damage or issue.
+</ResponseField>
+
+<ResponseField name="prioridad" type="string">
+  Report priority level (`Alta`, `Media`, `Baja`).
+</ResponseField>
+
+<ResponseField name="fecha_reporte" type="string">
+  Date the report was created, formatted as `YYYY-MM-DD`.
+</ResponseField>
+
+<ResponseField name="estatus" type="string">
+  Current processing status of the report (e.g. `Pendiente`, `En revisión`, `Resuelto`).
+</ResponseField>
+
+---
+
+## GET /api/reporte/getAll
+
+Returns all damage reports.
+
+### Request
+
+```
+GET /api/reporte/getAll
+```
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/reporte/getAll
+```
+
+### Response — 200 OK
+
+JSON array of `Reporte` objects.
+
+```json
+[
+  {
+    "id_reporte": 1,
+    "matricula": "210045",
+    "codigo_mueble": "MOB-012",
+    "tipo_material": "Silla",
+    "nombre_salon": "A-101",
+    "tipo_dano": "Roto",
+    "descripcion": "Respaldo partido en dos",
+    "prioridad": "Alta",
+    "fecha_reporte": "2026-03-15",
+    "estatus": "Pendiente"
+  }
+]
+```
+
+**500 Internal Server Error** — returns plain-text error message.
+
+---
+
+## GET /api/reporte/getMateriales
+
+Returns a subset of `Reporte` objects representing the available furniture materials/items that can be selected when filing a new report. This endpoint is used to populate the material dropdown in the report form.
+
+### Request
+
+```
+GET /api/reporte/getMateriales
+```
+
+### curl example
+
+```bash
+curl http://localhost:8080/IntegradoraII_Web/api/reporte/getMateriales
+```
+
+### Response — 200 OK
+
+JSON array of `Reporte` objects with material identification fields populated.
+
+```json
+[
+  {
+    "codigo_mueble": "MOB-012",
+    "tipo_material": "Silla",
+    "nombre_salon": "A-101"
+  }
+]
+```
+
+---
+
+## POST /api/reporte/insertar
+
+Creates a new damage report. The request must be sent as a URL-encoded form with three fields.
+
+### Request
+
+```
+POST /api/reporte/insertar
+Content-Type: application/x-www-form-urlencoded
+```
+
+<ParamField body="datos" type="string" required>
+  URL-encoded JSON string of the `Reporte` object. Include all descriptive fields (`tipo_dano`, `descripcion`, `prioridad`).
+</ParamField>
+
+<ParamField body="idUsuario" type="integer" required>
+  ID of the user filing the report (`id_usuario` from the `Usuarios` object).
+</ParamField>
+
+<ParamField body="idInventario" type="integer" required>
+  ID of the inventory record (`id_inventario`) for the affected item.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/reporte/insertar \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  --data-urlencode 'datos={"tipo_dano":"Roto","descripcion":"Respaldo partido","prioridad":"Alta"}' \
+  -d 'idUsuario=1&idInventario=12'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "res": "Éxito" }
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "<detail>" }
+```
+
+---
+
+## POST /api/reporte/eliminar
+
+Deletes a damage report by its ID.
+
+### Request
+
+```
+POST /api/reporte/eliminar
+Content-Type: application/x-www-form-urlencoded
+```
+
+<ParamField body="idReporte" type="integer" required>
+  Primary key of the report to delete.
+</ParamField>
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/reporte/eliminar \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d 'idReporte=1'
+```
+
+### Responses
+
+**200 OK**
+```json
+{ "res": "Reporte eliminado correctamente" }
+```
+
+**500 Internal Server Error**
+```json
+{ "error": "<detail>" }
+```

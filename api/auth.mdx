@@ -1,0 +1,164 @@
+---
+title: "Authentication"
+description: "Log in with a matricula and password to receive a full user object. GAM uses no persistent tokens — identity is stored client-side after login."
+---
+
+## Overview
+
+GAM does not use JWT or session cookies for subsequent requests. Authentication is a single `POST` that returns the user's profile. The frontend stores fields such as `id_usuario`, `id_rol`, and `matricula` in `localStorage` for display purposes.
+
+---
+
+## POST /api/usuario/login
+
+Validates credentials against the database. Returns the full `Usuarios` object on success, or a `401` with an error message if the credentials are wrong or the account is inactive.
+
+### Request
+
+```
+POST /api/usuario/login
+Content-Type: application/json
+```
+
+#### Body parameters
+
+<ParamField body="matricula" type="string" required>
+  The user's student/staff ID number used as their username.
+</ParamField>
+
+<ParamField body="contrasenia" type="string" required>
+  The user's plain-text password. Hashing is handled server-side.
+</ParamField>
+
+### Frontend example
+
+This is the exact `fetch` call from `main.js`:
+
+```javascript
+const response = await fetch(
+  "http://localhost:8080/IntegradoraII_Web/api/usuario/login",
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      matricula: nombreUsuario,
+      contrasenia: contrasenia
+    })
+  }
+);
+
+const data = await response.json();
+
+if (response.ok) {
+  localStorage.setItem("id_usuario",     data.id_usuario);
+  localStorage.setItem("id_rol",         data.id_rol);
+  localStorage.setItem("nombre_usuario", `${data.nombre} ${data.apellido_paterno}`);
+  localStorage.setItem("matricula",      data.matricula);
+  window.location.href = "administrador/dashboard.html";
+} else {
+  alert(data.error || "Credenciales incorrectas.");
+}
+```
+
+### curl example
+
+```bash
+curl -X POST http://localhost:8080/IntegradoraII_Web/api/usuario/login \
+  -H "Content-Type: application/json" \
+  -d '{"matricula": "220001", "contrasenia": "secreto123"}'
+```
+
+---
+
+### Responses
+
+#### 200 OK — successful login
+
+Returns a `Usuarios` object with all fields populated from `tbl_usuarios` and `tbl_personas`.
+
+```json
+{
+  "id_usuario": 1,
+  "matricula": "220001",
+  "id_rol": "Administrador",
+  "id_turno": "Matutino",
+  "id_estatus": "Activo",
+  "contrasenia": "<hashed>",
+  "id_persona": 5,
+  "nombre": "María",
+  "apellido_paterno": "González",
+  "apellido_materno": "López",
+  "correo": "maria.gonzalez@utl.edu.mx",
+  "telefono": "7771234567",
+  "fecha_nacimiento": "2000-03-15",
+  "direccion": "Av. Universidad 1, Lázaro Cárdenas"
+}
+```
+
+<ResponseField name="id_usuario" type="integer">
+  Internal primary key for the user record in `tbl_usuarios`.
+</ResponseField>
+
+<ResponseField name="matricula" type="string">
+  Unique student/staff matriculation number used as the login username.
+</ResponseField>
+
+<ResponseField name="id_rol" type="string">
+  The user's assigned role (e.g. `Administrador`, `Docente`, `Alumno`).
+</ResponseField>
+
+<ResponseField name="id_turno" type="string">
+  Shift the user belongs to (e.g. `Matutino`, `Vespertino`).
+</ResponseField>
+
+<ResponseField name="id_estatus" type="string">
+  Account status. Possible values: `Activo`, `Inactivo`, `Eliminado`. Only `Activo` accounts can log in.
+</ResponseField>
+
+<ResponseField name="contrasenia" type="string">
+  Hashed password value. Present in the response but should not be used by the client.
+</ResponseField>
+
+<ResponseField name="id_persona" type="integer">
+  Foreign key linking to the `tbl_personas` record for this user.
+</ResponseField>
+
+<ResponseField name="nombre" type="string">
+  First name from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="apellido_paterno" type="string">
+  Paternal surname from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="apellido_materno" type="string">
+  Maternal surname from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="correo" type="string">
+  Email address from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="telefono" type="string">
+  Phone number from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="fecha_nacimiento" type="string">
+  Date of birth in `YYYY-MM-DD` format from `tbl_personas`.
+</ResponseField>
+
+<ResponseField name="direccion" type="string">
+  Residential address from `tbl_personas`.
+</ResponseField>
+
+#### 401 Unauthorized — invalid credentials or inactive account
+
+```json
+{ "error": "Credenciales inválidas o usuario inactivo." }
+```
+
+#### 500 Internal Server Error
+
+```json
+{ "error": "Error interno del servidor. Intente más tarde." }
+```
