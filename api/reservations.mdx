@@ -26,7 +26,7 @@ description: "Manage classroom reservations. These endpoints use application/x-w
 </ResponseField>
 
 <ResponseField name="estatus" type="string">
-  Reservation status (e.g. `Activa`, `Cancelada`, `Completada`).
+  Reservation status. One of: `Pendiente`, `Activo`, `Rechazado`, `Finalizado`, `Eliminado`.
 </ResponseField>
 
 <ResponseField name="matricula" type="string">
@@ -68,7 +68,7 @@ curl http://localhost:8080/IntegradoraII_Web/api/reservacion/getAll
     "idUsuario": 3,
     "idSalon": 5,
     "fechaHora": "2026-03-20 08:00:00",
-    "estatus": "Activa",
+    "estatus": "Activo",
     "matricula": "210045",
     "nombreSalon": "A-201",
     "nombreEdificio": "Edificio A"
@@ -126,7 +126,7 @@ Content-Type: application/x-www-form-urlencoded
 ```bash
 curl -X POST http://localhost:8080/IntegradoraII_Web/api/reservacion/insertar \
   -H "Content-Type: application/x-www-form-urlencoded" \
-  --data-urlencode 'reservacion={"idUsuario":3,"idSalon":5,"fechaHora":"2026-03-25 09:00:00","estatus":"Activa"}'
+  --data-urlencode 'reservacion={"idUsuario":3,"idSalon":5,"fechaHora":"2026-03-25 09:00:00","estatus":"Pendiente"}'
 ```
 
 ### Responses
@@ -163,7 +163,7 @@ Content-Type: application/x-www-form-urlencoded
 ```bash
 curl -X POST http://localhost:8080/IntegradoraII_Web/api/reservacion/actualizar \
   -H "Content-Type: application/x-www-form-urlencoded" \
-  --data-urlencode 'reservacion={"idReserva":1,"idUsuario":3,"idSalon":5,"fechaHora":"2026-03-25 10:00:00","estatus":"Cancelada"}'
+  --data-urlencode 'reservacion={"idReserva":1,"idUsuario":3,"idSalon":5,"fechaHora":"2026-03-25 10:00:00","estatus":"Activo"}'
 ```
 
 ### Responses

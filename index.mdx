@@ -1,97 +1,86 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "GAM — Gestor Académico para Mobiliario"
+description: "Full-stack academic furniture and resource management system for universities."
 ---
 
-## Setting up
+## What is GAM?
 
-Get your documentation site up and running in minutes.
+**GAM (Gestor Académico para Mobiliario)** is a web-based management system developed for UTL (Universidad Tecnológica de León) that centralizes the administration of physical assets — furniture, equipment, classrooms, and buildings — across an academic institution.
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+The system provides administrators, coordinators, teachers, and students with role-appropriate tools to manage inventory, reserve classrooms, borrow equipment, report damage, and view real-time dashboards.
 
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Set up and run GAM in your environment
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Architecture" icon="sitemap" href="/architecture">
+    Understand the three-tier project structure
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="API Reference" icon="code" href="/api/overview">
+    Explore the full REST API surface
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Database Schema" icon="database" href="/database/schema">
+    Review the MySQL data model
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Core modules
 
-Everything you need to create world-class documentation.
+<CardGroup cols={2}>
+  <Card title="Dashboard" icon="chart-bar" href="/modules/dashboard">
+    Real-time stats: inventory count, active reservations, reports, and users
+  </Card>
+  <Card title="Inventory" icon="boxes-stacked" href="/modules/inventory">
+    Track furniture and equipment across buildings and classrooms
+  </Card>
+  <Card title="Loans" icon="hand-holding" href="/modules/loans">
+    Manage equipment borrowing with due dates and return tracking
+  </Card>
+  <Card title="Reservations" icon="calendar" href="/modules/reservations">
+    Book classrooms with status workflow (Pendiente → Activo → Finalizado)
+  </Card>
+  <Card title="Reports" icon="file-lines" href="/modules/reports">
+    File and track maintenance reports with priority levels
+  </Card>
+  <Card title="Classrooms" icon="door-open" href="/modules/classrooms">
+    Manage classroom and lab spaces within buildings
+  </Card>
+  <Card title="Users" icon="users" href="/modules/users">
+    Administer user accounts with role-based access control
+  </Card>
+</CardGroup>
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+## Technology stack
 
-## Need inspiration?
+| Layer | Technology |
+|---|---|
+| Backend | Java EE (Jakarta EE), JAX-RS (REST), Gson |
+| Frontend | HTML5, CSS3, Bootstrap 5, JavaScript |
+| Database | MySQL with stored procedures |
+| Server | Apache Tomcat / GlassFish (NetBeans IDE) |
+| Build | Apache Ant (`build.xml`) |
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+## User roles
+
+GAM enforces four roles, each with a different level of access:
+
+| Role | Access level |
+|---|---|
+| **Administrador** | Full access to all modules |
+| **Coordinador** | Manage reservations, reports, and inventory |
+| **Docente** | View inventory, create reservations and reports |
+| **Alumno** | View available classrooms, create reservations |
+
+## Project structure
+
+The repository is organized into three NetBeans projects:
+
+```
+IntegradoraII/
+├── 00_BD/              # MySQL database scripts and stored procedures
+│   └── db_v1/          # Schema, seed data, and SP files
+└── 01_Web/
+    ├── IntegradoraII_Web/      # Web layer — JAX-RS REST endpoints + HTML/JS frontend
+    ├── IntegradoraWeb_core/    # Business logic — Controllers + DB connection
+    └── IntegradoraWeb_model/   # Data model — Java model classes (POJOs)
+```

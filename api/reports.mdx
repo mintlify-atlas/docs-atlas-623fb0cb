@@ -30,7 +30,7 @@ description: "Submit, retrieve, and delete damage or issue reports for furniture
 </ResponseField>
 
 <ResponseField name="tipo_dano" type="string">
-  Category of the damage (e.g. `Rayado`, `Roto`, `Manchado`).
+  Category of the damage. One of: `Daño por uso (Desgaste)`, `Rotura / Fractura`, `Vandalismo (Rayones/Grafiti)`, `Mobiliario Faltante`, `Mobiliario Excedente`.
 </ResponseField>
 
 <ResponseField name="descripcion" type="string">
@@ -38,7 +38,7 @@ description: "Submit, retrieve, and delete damage or issue reports for furniture
 </ResponseField>
 
 <ResponseField name="prioridad" type="string">
-  Report priority level (`Alta`, `Media`, `Baja`).
+  Report priority level. One of: `Baja`, `Media`, `Alta`, `Critica`.
 </ResponseField>
 
 <ResponseField name="fecha_reporte" type="string">
@@ -46,7 +46,7 @@ description: "Submit, retrieve, and delete damage or issue reports for furniture
 </ResponseField>
 
 <ResponseField name="estatus" type="string">
-  Current processing status of the report (e.g. `Pendiente`, `En revisión`, `Resuelto`).
+  Current processing status. One of: `Pendiente`, `En Revisión`, `En Reparación`, `Solucionado`, `Rechazado`, `Baja Definitiva`.
 </ResponseField>
 
 ---

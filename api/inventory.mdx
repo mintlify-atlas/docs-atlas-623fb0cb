@@ -42,7 +42,7 @@ description: "Manage furniture inventory records. Supports listing, filtering by
 </ResponseField>
 
 <ResponseField name="id_estatus_actual" type="string">
-  Current physical condition status (e.g. `Bueno`, `Dañado`, `En reparación`).
+  Current availability status. One of: `Disponible`, `En uso`.
 </ResponseField>
 
 <ResponseField name="observaciones" type="string">
@@ -123,7 +123,7 @@ JSON array of `Inventario` objects.
     "id_salon": 3,
     "id_mobiliario": "MOB-001",
     "id_edificio": 1,
-    "id_estatus_actual": "Bueno",
+    "id_estatus_actual": "Disponible",
     "nombreSalon": "A-101",
     "nombreEdificio": "Edificio A",
     "total": 30,
@@ -227,7 +227,7 @@ curl -X POST http://localhost:8080/IntegradoraII_Web/api/inventario/save \
     "id_mobiliario": "MOB-050",
     "id_edificio": 1,
     "id_tipo_mobi": "Silla",
-    "id_estatus_actual": "Bueno"
+    "id_estatus_actual": "Disponible"
   }'
 ```
 
@@ -270,7 +270,7 @@ curl -X POST http://localhost:8080/IntegradoraII_Web/api/inventario/update \
   -H "Content-Type: application/json" \
   -d '{
     "id_inventario": 1,
-    "id_estatus_actual": "Dañado",
+    "id_estatus_actual": "En uso",
     "observaciones": "Respaldo roto"
   }'
 ```

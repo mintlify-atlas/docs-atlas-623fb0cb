@@ -22,7 +22,7 @@ description: "Create, update, delete, and retrieve classroom (salon) records, in
 </ResponseField>
 
 <ResponseField name="tipoSalon" type="string">
-  Detailed classroom type label (e.g. `Aula`, `Laboratorio`, `Taller`).
+  Classroom type. One of: `Salon`, `Laboratorio`, `Sala`.
 </ResponseField>
 
 <ResponseField name="capacidad" type="integer">
@@ -34,7 +34,7 @@ description: "Create, update, delete, and retrieve classroom (salon) records, in
 </ResponseField>
 
 <ResponseField name="estatus" type="string">
-  Classroom status (e.g. `Activo`, `En mantenimiento`, `Inactivo`).
+  Classroom status. One of: `Activo`, `Inactivo`, `Eliminado`.
 </ResponseField>
 
 <ResponseField name="ubicacionEdificio" type="string">
@@ -93,7 +93,7 @@ JSON array of `Salones` objects.
     "idSalon": 1,
     "idEdificio": 1,
     "nombre": "A-101",
-    "tipoSalon": "Aula",
+    "tipoSalon": "Salon",
     "capacidad": 30,
     "edificio": "Edificio A",
     "estatus": "Activo",
@@ -189,7 +189,7 @@ curl -X POST http://localhost:8080/IntegradoraII_Web/api/salones/actualizar \
     "idSalon": 1,
     "nombre": "A-101",
     "capacidad": 35,
-    "estatus": "En mantenimiento"
+    "estatus": "Inactivo"
   }'
 ```
 

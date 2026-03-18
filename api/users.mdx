@@ -20,7 +20,7 @@ The `Usuarios` model spans two database tables: `tbl_usuarios` (account data) an
 </ResponseField>
 
 <ResponseField name="id_turno" type="string">
-  Shift the user belongs to (e.g. `Matutino`, `Vespertino`, `Mixto`).
+  Shift the user belongs to. One of: `Matutino`, `Vespertino`, `Despresurizado`.
 </ResponseField>
 
 <ResponseField name="id_estatus" type="string">
@@ -149,7 +149,7 @@ Content-Type: application/json
 </ParamField>
 
 <ParamField body="id_turno" type="string" required>
-  Shift for the user (e.g. `Matutino`, `Vespertino`).
+  Shift for the user. One of: `Matutino`, `Vespertino`, `Despresurizado`.
 </ParamField>
 
 <ParamField body="id_estatus" type="string">
